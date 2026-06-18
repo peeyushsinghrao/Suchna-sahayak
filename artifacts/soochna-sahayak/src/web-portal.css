@@ -1,0 +1,285 @@
+/* ========================
+   DOCUMENT / PRINT STYLES
+   ======================== */
+
+/* PLP + Yoga document page */
+.doc-page {
+  width: 794px;
+  min-height: 1100px;
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 2px;
+  font-family: 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif;
+  font-size: 9pt;
+  transform-origin: top center;
+  transform: scale(calc((100vw - 48px) / 794px));
+  margin-bottom: calc(((100vw - 48px) / 794 - 1) * 1100px);
+  padding: 12px;
+  box-sizing: border-box;
+}
+@media (min-width: 842px) {
+  .doc-page { transform: none; margin-bottom: 0; }
+}
+
+/* Document header */
+.doc-header {
+  border-bottom: 3px double #000;
+  padding: 8px 0 10px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.doc-title-top {
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: .03em;
+  margin-bottom: 3px;
+}
+.doc-title-main {
+  font-size: 12pt;
+  font-weight: 700;
+  text-decoration: underline;
+  letter-spacing: .03em;
+}
+
+/* Document info row */
+.doc-info-row {
+  display: flex;
+  gap: 0;
+  border: 1px solid #000;
+  background: #f9f9f9;
+  margin-bottom: 8px;
+}
+.doc-info-cell {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 8pt;
+  border-right: 1px solid #ccc;
+}
+.doc-info-cell:last-child { border-right: none; }
+.doc-info-label { font-weight: 600; font-size: 7pt; color: #555; display: block; margin-bottom: 2px; }
+
+/* Document table title */
+.doc-tbl-title {
+  background: #1a1a1a;
+  color: #fff;
+  padding: 6px 10px;
+  font-size: 8.5pt;
+  font-weight: 700;
+  margin-bottom: 0;
+  letter-spacing: .03em;
+}
+
+/* Document table */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+  font-size: 8pt;
+}
+.doc-table th {
+  background: #f0f0f0;
+  padding: 6px 8px;
+  border: 1px solid #999;
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.doc-table td {
+  padding: 5px 8px;
+  border: 1px solid #ccc;
+  vertical-align: middle;
+  font-size: 8pt;
+}
+.doc-table tbody tr:nth-child(even) { background: #fafafa; }
+
+/* Table utilities */
+.sno       { background: #f0fafa; font-weight: 700; color: #0a6e6e; width: 40px; text-align: center; }
+.karya-name { text-align: left; padding: 8px 12px; font-size: .8125rem; font-weight: 500; }
+.pct-cell  { background: #fef5e7; font-weight: 700; color: #d97706; }
+.pct-over  { background: #dcfce7; color: #16a34a; }
+.rashi-cell { font-weight: 700; color: #0a6e6e; }
+
+/* Certification block */
+.doc-certify {
+  border: 1px solid #ccc;
+  background: #fafafa;
+  padding: 8px 10px;
+  font-size: 7.5pt;
+  line-height: 1.7;
+  text-align: justify;
+  margin-bottom: 20px;
+}
+
+/* Signature block */
+.doc-sig {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.sig-block {
+  text-align: center;
+  min-width: 180px;
+}
+.sig-line-area {
+  height: 36px;
+  border-bottom: 1.5px solid #000;
+  margin-bottom: 4px;
+}
+.sig-text {
+  font-size: 7.5pt;
+  font-weight: 600;
+}
+
+/* Preview wrapper */
+.plp-preview-body,
+.yog-preview-body {
+  display: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  overflow-x: auto;
+}
+
+/* Yoga document */
+.yog-doc-header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+.yog-doc-main-title {
+  font-size: 11pt;
+  font-weight: 700;
+  letter-spacing: .03em;
+  margin-bottom: 2px;
+}
+.yog-doc-office {
+  font-size: 8.5pt;
+  border-bottom: 1px solid #000;
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+}
+.yog-doc-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8pt;
+  margin-bottom: 5px;
+}
+.yog-doc-report-title {
+  font-size: 10pt;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: underline;
+  letter-spacing: .03em;
+  margin: 5px 0 2px;
+}
+.yog-doc-month-line {
+  font-size: 8.5pt;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+/* Yoga doc table */
+.yog-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+  font-size: 8pt;
+}
+.yog-doc-table colgroup col:nth-child(1) { width: 5%; }
+.yog-doc-table colgroup col:nth-child(2) { width: 20%; }
+.yog-doc-table colgroup col:nth-child(3) { width: 12%; }
+.yog-doc-table colgroup col:nth-child(4) { width: 8%; }
+.yog-doc-table colgroup col:nth-child(5) { width: 12%; }
+.yog-doc-table colgroup col:nth-child(6) { width: 10%; }
+.yog-doc-table colgroup col:nth-child(7) { width: 8%; }
+.yog-doc-table colgroup col:nth-child(8) { width: 10%; }
+.yog-doc-table colgroup col:nth-child(9) { width: 15%; }
+.yog-doc-table th {
+  background: #f0f0f0;
+  padding: 4px 6px;
+  border: 1px solid #999;
+  font-size: 7pt;
+  font-weight: 700;
+  text-align: center;
+}
+.yog-doc-table td {
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  vertical-align: middle;
+  text-align: center;
+  font-size: 8pt;
+}
+
+/* Yoga certification */
+.yog-certify {
+  margin-top: 10px;
+  font-size: 7pt;
+  line-height: 1.7;
+  text-align: justify;
+  border: 1px solid #ccc;
+  background: #fafafa;
+  padding: 6px 8px;
+  margin-bottom: 20px;
+}
+.yog-sig {
+  margin-top: 28px;
+  text-align: right;
+}
+.yog-sig-block {
+  display: inline-block;
+  min-width: 160px;
+  text-align: center;
+}
+.yog-sig-line {
+  height: 40px;
+  border-bottom: 1.5px solid #000;
+  margin-bottom: 4px;
+}
+.yog-sig-name { font-size: 7.5pt; font-weight: 700; }
+.yog-sig-office { font-size: 7pt; font-style: italic; margin-top: 2px; }
+
+/* Attendance specific */
+.att4-doc-header {
+  text-align: center;
+  border-bottom: 2px solid #000;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+.att4-doc-h1 { font-size: 11pt; font-weight: 700; letter-spacing: .03em; }
+.att4-doc-h2 { font-size: 8.5pt; margin-top: 2px; }
+.att4-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; margin-bottom: 4px; border: 1px solid #ccc; padding: 4px 8px; background: #f9f9f9; }
+.att4-main-title { font-size: 12pt; font-weight: 700; text-align: center; letter-spacing: .03em; margin: 8px 0; }
+.att4-period-row { font-size: 8pt; text-align: center; color: #444; margin-bottom: 6px; }
+.att4-certify { font-size: 7pt; line-height: 1.7; text-align: center; font-weight: 700; border: 1px solid #ccc; padding: 5px 8px; margin-top: 8px; }
+.att4-sig-area { display: flex; justify-content: flex-end; margin-top: 16px; }
+.att4-sig-block { text-align: center; min-width: 150px; }
+.att4-sig-line  { height: 36px; border-bottom: 1.5px solid #000; margin-bottom: 3px; }
+.att4-sig-label { font-size: 7.5pt; font-weight: 600; }
+.att4-sig-name  { font-size: 7pt; color: #555; margin-top: 2px; }
+
+/* Attendance cell select */
+.att4-sel {
+  width: 100%;
+  font-size: 7pt;
+  padding: 1px 2px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 2px;
+}
+.att4-vspan { display: none; font-size: 7pt; align-items: center; justify-content: center; }
+.att4-name-print { display: none; align-items: center; font-size: 8pt; }
+.att4-pspan  { display: none; font-size: 8pt; }
+.att4-ninp   { font-size: 8pt; border: 1px solid #ddd; background: #fafafa; border-radius: 2px; width: 100%; padding: 1px 2px; }
+.att4-dinp   { font-size: 7pt; border: none; background: transparent; padding: 1px 2px; width: 100%; text-align: center; }
+.att4-pinp   { font-size: 7pt; width: 32px; border: 1px solid #ddd; border-radius: 2px; padding: 1px 2px; text-align: center; }
+.att4-td-del { width: 24px; }
+
+.month-group-head {
+  background: #e8f2ec;
+  font-weight: 700;
+  font-size: 7pt;
+  text-align: center;
+  padding: 3px;
+  border: 1px solid #999;
+}

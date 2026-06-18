@@ -1,0 +1,2586 @@
+# Product Requirements Document — Soochna Sahayak
+## स्मार्ट ऑफिस असिस्टेंट (Smart Office Assistant)
+
+**Version:** 1.0 (Exhaustive)
+**Department:** Ayurveda Department, Government of Rajasthan
+**Creator:** Peeyush Singh Rao, Assistant Accounts Officer Grade II
+**Stack:** React 18 + Vite + TypeScript, pnpm monorepo, Express.js API server
+**Design Theme:** "Warm Parchment" — government aesthetics with premium SaaS finish
+
+---
+
+## TABLE OF CONTENTS
+
+1. [Project Overview](#1-project-overview)
+2. [Tech Stack and Repository Structure](#2-tech-stack-and-repository-structure)
+3. [CDN Libraries and Load Order](#3-cdn-libraries-and-load-order)
+4. [Design System](#4-design-system)
+5. [Global UI Components](#5-global-ui-components)
+6. [Navigation System](#6-navigation-system)
+7. [Home Screen](#7-home-screen)
+8. [Module 1 — PLP Report](#8-module-1--plp-report)
+9. [Module 2 — Staff Attendance](#9-module-2--staff-attendance)
+10. [Module 3 — Yoga Instructor](#10-module-3--yoga-instructor)
+11. [LocalStorage Keys and Draft Auto-Save](#11-localstorage-keys-and-draft-auto-save)
+12. [Report History System](#12-report-history-system)
+13. [Sound System](#13-sound-system)
+14. [PWA and Service Worker](#14-pwa-and-service-worker)
+15. [Animation System](#15-animation-system)
+16. [CSS Architecture](#16-css-architecture)
+17. [Print and PDF Styles](#17-print-and-pdf-styles)
+18. [Express API Server](#18-express-api-server)
+19. [Critical Gotchas and Conventions](#19-critical-gotchas-and-conventions)
+
+---
+
+## 1. Project Overview
+
+**Soochna Sahayak** is a government productivity web app for the Ayurveda Department, Government of Rajasthan. It replaces manual paperwork by letting staff enter data into structured forms and instantly generate official A4 PDF documents and Excel exports.
+
+### 1.1 Three Modules
+
+| # | Module | Hindi Name | Status | PDF Format |
+|---|--------|-----------|--------|------------|
+| 1 | PLP Report | AHWC मासिक प्रदर्शन रिपोर्ट | Active | A4 Portrait |
+| 2 | Staff Attendance | कार्मिक उपस्थिति पत्रक | Coming Soon (code ready, card disabled) | A4 Landscape |
+| 3 | Yoga Instructor | योग प्रशिक्षक मानदेय उपस्थिति पत्रक | Active | A4 Portrait |
+
+### 1.2 Footer Credit
+- Panel footer (PLP): "Made By Peeyush Singh, Assistant Accounts Officer II"
+- Home footer: "An Initiative by Peeyush Singh Rao, Assistant Accounts Officer Grade II"
+
+---
+
+## 2. Tech Stack and Repository Structure
+
+### 2.1 Monorepo Layout
+
+```
+workspace/
+├── package.json
+├── pnpm-workspace.yaml
+├── artifacts/
+│   ├── soochna-sahayak/              <- Main React web app
+│   │   ├── index.html
+│   │   ├── vite.config.ts
+│   │   ├── tailwind.config.ts
+│   │   ├── src/
+│   │   │   ├── main.tsx
+│   │   │   ├── App.tsx               <- CDN scripts + SW registration
+│   │   │   ├── app/page.tsx          <- ALL panel JSX (672 lines)
+│   │   │   ├── index.css             <- Design system (2014 lines)
+│   │   │   └── web-portal.css        <- Document/print styles (432 lines)
+│   │   └── public/
+│   │       ├── web-portal.js         <- ALL JS logic (2602 lines)
+│   │       ├── sw.js                 <- Service worker
+│   │       └── manifest.json         <- PWA manifest
+│   ├── api-server/
+│   │   ├── src/app.ts                <- Express server
+│   │   └── src/routes/health.ts
+│   ├── soochna-sahayak-promo/        <- Promo video artifact
+│   └── mockup-sandbox/               <- Canvas design artifact
+```
+
+### 2.2 npm Packages
+- React 18, Vite, TypeScript
+- Tailwind CSS v4 (via `@import "tailwindcss"`)
+- tw-animate-css (via `@import "tw-animate-css"`)
+- lucide-react — icons: BarChart3, Users, Heart, Volume2, Eye, Printer, Download, ArrowRight, ChevronLeft, Sparkles, Table, FileDown
+- Express, esbuild (API build)
+
+### 2.3 Dev Ports
+- Web app: `PORT=5000` (Vite reads env var)
+- API server: `PORT=8080`
+
+### 2.4 Key Architecture Pattern
+
+All panel logic lives in `public/web-portal.js` as IIFEs. This file is a **static public asset** — NOT processed by Vite/HMR. It is loaded via `loadScript("/web-portal.js")` in App.tsx's useEffect. Changes to this file require a **full page reload**, not just HMR refresh.
+
+The JSX in `page.tsx` provides only the HTML skeleton. JS dynamically fills content via innerHTML and document.getElementById.
+
+---
+
+## 3. CDN Libraries and Load Order
+
+Loaded in App.tsx useEffect via `loadScript()` helper. **Order matters — each loads after the previous completes:**
+
+```
+1. html2canvas 1.4.1
+   https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
+   Used by: Staff Attendance PDF (image capture)
+
+2. jspdf 2.5.1
+   https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
+   Used by: Staff Attendance PDF (image-based generation)
+
+3. html2pdf.js 0.10.1
+   https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js
+   Used by: PLP Report PDF + Yoga Instructor PDF (DOM-based)
+
+4. xlsx 0.18.5
+   https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
+   Used by: All Excel exports
+
+5. /web-portal.js
+   Loaded LAST after all libraries are ready
+```
+
+**loadScript() helper** — prevents double-loading:
+```typescript
+const loadScript = (src: string, onload?: () => void) => {
+  if (document.querySelector(`script[src="${src}"]`)) { onload?.(); return; }
+  const s = document.createElement("script");
+  s.src = src; s.async = true;
+  if (onload) s.onload = onload;
+  document.head.appendChild(s);
+};
+```
+
+After web-portal.js loads, a callback checks `window.location.hash` and auto-navigates:
+```typescript
+loadScript("/web-portal.js", () => {
+  const h = window.location.hash;
+  if (h === '#att') window.showPanel?.('staff-att-panel');
+  else if (h === '#plp') window.showPanel?.('plp-panel');
+  else if (h === '#yog') window.showPanel?.('yog-panel');
+});
+```
+
+---
+
+## 4. Design System
+
+### 4.1 Color Tokens (CSS Variables — Light Theme)
+
+```css
+--bg-base:              #FAFAF5   /* Warm parchment page background */
+--bg-surface:           #FFFFFF   /* Cards, panels */
+--bg-elevated:          #F4F3EC   /* Table rows, form backgrounds */
+--bg-deep:              #ECEADE   /* Deepest background layer */
+--accent-primary:       #1A5C38   /* Forest green — primary actions */
+--accent-primary-hover: #14472D   /* Darker green on hover */
+--accent-light:         #E8F2EC   /* Soft green for icon backgrounds, badges */
+--accent-amber:         #B45309   /* Amber — warnings, coming soon */
+--text-primary:         #1C1917   /* Near-black main text */
+--text-secondary:       #44403C   /* Mid-grey secondary text */
+--text-muted:           #A8A29E   /* Light grey muted text */
+--text-on-accent:       #FFFFFF   /* White text on green */
+--border:               #E2DFD5   /* Default border */
+--border-strong:        #C5BFB0   /* Stronger border */
+--border-hover:         rgba(26,92,56,0.25)
+--focus-ring:           rgba(26,92,56,0.15)
+```
+
+### 4.2 Dark Mode (defined but NEVER activated)
+Dark mode CSS exists under `[data-theme="dark"]` but both App.tsx and web-portal.js force:
+```javascript
+document.documentElement.setAttribute("data-theme", "light");
+```
+
+### 4.3 Typography
+
+```css
+--font-display: "Lora", serif            /* Editorial headings */
+--font-body:    "DM Sans", sans-serif    /* UI text */
+--font-mono:    "JetBrains Mono", monospace  /* Numbers, data */
+```
+
+For all **document output** (PDFs, print): `"Noto Serif Devanagari"`, `"Noto Sans Devanagari"` — ensures proper Hindi rendering.
+
+### 4.4 Heading Scale (Tailwind @theme)
+
+```
+heading-xl: clamp(2.5rem, 5vw, 4rem)     font-display 600 lh:1.1
+heading-lg: clamp(1.75rem, 3vw, 2.5rem)  font-display 600 lh:1.15
+heading-md: clamp(1.25rem, 2vw, 1.5rem)  font-display 600 lh:1.3
+heading-sm: 1.125rem                      font-display 600 lh:1.4
+```
+
+### 4.5 Shadows
+
+```css
+--shadow-sm:         0 1px 3px rgba(28,25,23,.08), 0 1px 2px rgba(28,25,23,.06)
+--shadow-md:         0 4px 16px rgba(28,25,23,.10), 0 2px 6px rgba(28,25,23,.06)
+--shadow-lg:         0 12px 40px rgba(28,25,23,.14), 0 4px 12px rgba(28,25,23,.08)
+--shadow-green:      0 0 0 3px rgba(26,92,56,.15)
+--shadow-card-hover: same as shadow-lg
+--shadow-card-active:0 4px 12px rgba(28,25,23,.10), 0 0 0 1px rgba(26,92,56,.20)
+--shadow-raised:     0 10px 25px rgba(28,25,23,.12)
+--shadow-inset:      inset 0 2px 4px rgba(28,25,23,.04)
+```
+
+### 4.6 Border Radius
+
+```css
+--radius-sm: 6px
+--radius-md: 10px
+--radius-lg: 14px
+--radius-xl: 20px
+```
+
+### 4.7 Animation Easings
+
+```css
+--ease-out-expo:      cubic-bezier(0.16, 1, 0.3, 1)
+--ease-out-quart:     cubic-bezier(0.25, 1, 0.5, 1)
+--ease-out-circ:      cubic-bezier(0, 0.55, 0.45, 1)
+--ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1)
+--ease-spring:        cubic-bezier(0.34, 1.56, 0.64, 1)
+```
+
+### 4.8 Status Colors
+
+```css
+--color-success: #16A34A
+--color-warning: #B45309
+--color-error:   #DC2626
+```
+
+---
+
+## 5. Global UI Components
+
+### 5.1 Body Special Effects
+
+- **3px top accent line**: `body { border-top: 3px solid var(--accent-primary) }`
+- **Glow on scroll**: `body::after` holds the 3px line; `body.scrolled::after` adds `box-shadow: 0 0 20px rgba(26,92,56,.5)`. Activated by: `document.body.classList.toggle("scrolled", window.scrollY > 20)`
+- **Paper grain texture**: `body::before` — fixed, pointer-events:none, opacity:0.025, SVG fractalNoise tiled at 200x200px
+
+### 5.2 Navbar (`nav.nav-bar`)
+
+- Position: `sticky top-0 z-index:100`
+- Background: `rgba(250,250,245,0.90)` + `backdrop-filter: blur(8px)`
+- Padding: `14px 64px` desktop, `12px 20px` mobile (<=768px)
+- Border: `1px solid var(--border)` bottom
+- Animation: `slideDown 500ms ease both` on load
+- **Left side**: pulsing green dot (8px, `pulse` animation) + 40x40 green rounded-xl with Sparkles icon + "Soochna **Sahayak**" in Lora (Sahayak is `--accent-primary` color)
+- **Right side**: "Ayurveda Dept" badge (hidden mobile) + `#pwa-install-btn` (hidden by default)
+
+### 5.3 Loading Overlay (`#overlay`)
+
+- Position: fixed inset:0, z-index:9999
+- Background: `rgba(250,250,245,0.85)` + `backdrop-filter: blur(6px)`
+- Default: `opacity:0; pointer-events:none`
+- Active (class `.active`): `opacity:1; pointer-events:auto`
+- Content: three bouncing green dots + "PDF तैयार हो रही है..." in Lora italic
+- PLP/Yoga activation: `overlay.classList.add("active")` before PDF, `.remove("active")` in finally
+- Yoga overlay activation (different pattern): direct `overlay.style.opacity = "1"; overlay.style.pointerEvents = "auto"`
+
+### 5.4 Sound Toggle Button (`#sound-toggle`)
+
+- Position: fixed bottom-6 right-6, z-50
+- Default: Volume2 icon (sound on), Volume-off icon when muted
+- Click: calls `window.toggleSound()`
+- State: `localStorage` key `"soundEnabled"` ("true"/"false"), **defaults to "true"** if key absent
+
+### 5.5 Toast Notifications
+
+```javascript
+showToast(message, duration=2000)
+```
+
+- Creates `<div class="toast">` appended to body
+- Position: fixed bottom:80px right:20px
+- Background: `--text-primary` (near-black), white text
+- Font: DM Sans 12px 500
+- Padding: 8px 16px, border-radius: `--radius-md`
+- Appear: requestAnimationFrame adds `.show` → opacity:1, translateY:0
+- Dismiss: removes `.show` after `duration`ms, removes element after 200ms
+
+### 5.6 Error Box
+
+- PLP: `#err-box` | Yoga: `#yog-err-box`
+- Classes: `err-box bg-red-50 border border-red-200 text-red-700 p-4 rounded-lg text-sm mb-4`
+- Default: `display:none`
+- PLP renders: `<div>⚠️ {error}</div>` per error
+- Yoga renders: `• {error}<br>` per error
+
+### 5.7 Button Variants — Full Spec
+
+**`.btn` base:**
+```css
+display:inline-flex; align-items:center; justify-content:center; gap:7px;
+font-family: DM Sans; font-size:14px; font-weight:600;
+border-radius:10px; border:none; cursor:pointer;
+transition: all 150ms ease; overflow:hidden; will-change:transform;
+min-height:44px;
+```
+SVGs inside: 16x16, stroke currentColor, fill:none, stroke-width:2.
+Ripple on `:active::before`: scale(2), opacity:1 (white rgba 0.2).
+
+| Class | Background | Color | Padding | Hover |
+|-------|-----------|-------|---------|-------|
+| `.btn-primary` | `--accent-primary` | white | 11px 22px | #14472D, translateY(-1px), stronger shadow |
+| `.btn-secondary` | transparent | `--text-primary` | 11px 20px | border accent, color accent, bg rgba(26,92,56,.04) |
+| `.btn-ghost` | `--accent-light` | `--accent-primary` | 11px 20px | — |
+| `.btn-excel` | transparent | #16A34A | 11px 20px | bg #F0FDF4, border #14532D |
+| `.btn-danger` | transparent | #DC2626 | 4px 10px | bg #FEF2F2 |
+
+**`.back-btn`:**
+```css
+display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:500;
+color:var(--text-secondary); background:transparent; border:1px solid var(--border);
+border-radius:10px; padding:7px 14px;
+hover: border accent, color accent; hover svg: translateX(-2px)
+```
+
+**`.add-row-btn`:**
+```css
+width:100%; padding:10px; background:var(--bg-elevated);
+border:1px dashed var(--border-strong); color:var(--accent-primary);
+font-size:13px; font-weight:500; border-radius:10px; margin-top:12px;
+hover: background accent-light, border accent
+```
+
+**`.rm-btn`:**
+```css
+min-width:30px; min-height:30px; background:transparent;
+border:1px solid var(--border); border-radius:6px; color:var(--text-muted);
+hover: background #fee2e2, border #fca5a5, color #b91c1c
+disabled: opacity:0.3, cursor:not-allowed
+```
+
+### 5.8 Form Inputs (`.form-input-base` / `.field-input`)
+
+```css
+width:100%; background:var(--bg-elevated); border:1px solid var(--border);
+border-radius:6px; padding:10px 13px; font-family:DM Sans; font-size:14px;
+color:var(--text-primary); outline:none; min-height:44px;
+hover: border-color var(--border-strong)
+focus: border-color accent, box-shadow var(--shadow-green), background #fff
+placeholder: var(--text-muted)
+font-size:16px on mobile <=480px (prevents iOS zoom)
+```
+
+Inline validation cells:
+```css
+.td-valid   { background: #f0fdf4 !important; }
+.td-invalid { background: #fef2f2 !important; border: 1px solid #fca5a5 !important; }
+```
+
+### 5.9 Badge Variants
+
+**`.badge` base:** `display:inline-flex; align-items:center; gap:6px; padding:3px 9px; font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:.06em; border-radius:999px; border:1px solid transparent;`
+
+| Class | Background | Color | Text |
+|-------|-----------|-------|------|
+| `.badge-primary` | `--accent-light` | `--accent-primary` | "सक्रिय" |
+| `.badge-secondary` | `--bg-elevated` | `--text-muted` | — |
+| Coming Soon (inline) | #f59e0b | #fff | "जल्द आ रहा है" |
+
+---
+
+## 6. Navigation System
+
+### 6.1 Panel IDs and Defaults
+
+| Panel | ID | Default |
+|-------|----|---------|
+| Home | `#home-screen` | `display:flex` |
+| PLP Report | `#plp-panel` | `display:none` |
+| Staff Attendance | `#staff-att-panel` | `display:none` |
+| Yoga Instructor | `#yog-panel` | `display:none` |
+
+### 6.2 `showPanel(panelId)` — exposed as `window.showPanel`
+
+```javascript
+function showPanel(panelId) {
+  ["home-screen","plp-panel","staff-att-panel","yog-panel"]
+    .forEach(id => document.getElementById(id).style.display = "none");
+  const target = document.getElementById(panelId);
+  target.style.display = "flex";
+  target.classList.add("page-transition");
+  setTimeout(() => target.classList.remove("page-transition"), 400);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+```
+
+### 6.3 `showHomeScreen()` — exposed as `window.showHomeScreen`
+
+```javascript
+function showHomeScreen() {
+  document.getElementById("home-screen").style.display = "flex";
+  ["plp-panel","staff-att-panel","yog-panel"]
+    .forEach(id => document.getElementById(id).style.display = "none");
+  homeScreen.classList.add("page-transition");
+  setTimeout(() => homeScreen.classList.remove("page-transition"), 400);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+```
+
+### 6.4 URL Hash Deep Links
+
+Supported: `/#att`, `/#plp`, `/#yog`. Implemented in both web-portal.js (setTimeout 200ms) AND App.tsx loadScript callback.
+
+### 6.5 CSS :target Navigation (works before JS loads)
+
+```css
+#staff-att-panel:target { display: flex !important; }
+#plp-panel:target        { display: flex !important; }
+#yog-panel:target        { display: flex !important; }
+body:has(#staff-att-panel:target) #home-screen { display: none !important; }
+body:has(#plp-panel:target)       #home-screen { display: none !important; }
+body:has(#yog-panel:target)       #home-screen { display: none !important; }
+```
+
+### 6.6 Page Transition
+
+```css
+.page-transition { animation: fadeScale 400ms var(--ease-out-expo) both; }
+/* fadeScale: opacity 0->1, scale 0.95->1 */
+```
+
+---
+
+## 7. Home Screen
+
+### 7.1 Layout (ID: `#home-screen`)
+
+Sections top to bottom:
+1. Hero section
+2. Stats row
+3. Card grid (3 columns)
+4. `#history-section` (hidden until reports saved)
+5. Footer
+
+### 7.2 Hero Section
+
+- Padding: `pt-16 pb-12 px-4 sm:px-8 lg:px-16`
+- Title: 52px Lora 700, drops to 36px (768px), 32px (480px), 28px (360px)
+- Eyebrow pill: inline-flex, green background, 11px uppercase, green dot before
+- Animated rule: starts width:0, grows to 60px via `growRule` at 300ms delay
+- Decorative "स": 220px Lora 700, rgba(26,92,56,.055), absolute right-0 top-0, hidden <=768px
+- All hero elements: `.animate-rise-up` with staggered delays (100ms, 150ms, 250ms)
+
+### 7.3 Stats Row
+
+- Padding: `0 64px 24px` (mobile: `0 16px 20px`)
+- Items: "3 Active Tools" and "A4 PDF Export"
+- Each: 6px green dot + mono count + muted label
+
+### 7.4 Card Grid
+
+- Layout: CSS grid `repeat(3, 1fr)`, gap:20px
+- Padding: `0 64px 60px` (mobile: `0 16px 40px`)
+- Responsive: 2-col 768–1024px (featured full-width), 1-col <=768px
+
+**`.card` base:**
+```css
+background:var(--bg-surface); border:1px solid var(--border); border-radius:14px;
+padding:32px; box-shadow:var(--shadow-sm); position:relative; overflow:hidden;
+transition: all 280ms cubic-bezier(0.4,0,0.2,1);
+hover: border rgba(26,92,56,.25), shadow-lg, translateY(-4px)
+active: scale(0.98), shadow-card-active
+```
+Decorative radial gradient corner `::after` expands on hover.
+
+**`.card.featured`** (PLP card): `border-left: 3px solid var(--accent-primary)`
+
+**Card icon** (`.card-icon-wrap`): 46x46px, border-radius:10px, background:accent-light, color:accent-primary. On card hover: `iconBounce` animation.
+
+**Card arrow** (`.card-arrow`): translateX(4px) + stroke:accent on card hover.
+
+### 7.5 Card Specs
+
+| Field | PLP Card | Staff Attendance Card | Yoga Card |
+|-------|----------|-----------------------|-----------|
+| Badge | badge-primary "सक्रिय" | amber inline "जल्द आ रहा है" | badge-primary "सक्रिय" |
+| Icon | BarChart3 22px | Users 22px | Heart 22px |
+| Title | PLP Report | Staff Attendance | Yoga Instructor |
+| Desc | AHWC मासिक प्रदर्शन रिपोर्ट तैयार करें | कार्मिक उपस्थिति पत्रक तैयार करें | योग प्रशिक्षक उपस्थिति पत्रक एवं भुगतान रिपोर्ट |
+| CTA | "Generate Report" + ArrowRight | "Coming Soon" (no arrow) | "Generate Report" + ArrowRight |
+| State | Active | opacity:0.6, cursor:not-allowed, pointer-events:none | Active |
+| onClick | `window.showPanel?.('plp-panel')` | none | `window.showPanel?.('yog-panel')` |
+| data-tooltip | "Generate PLP Performance Report" | — | "Yoga Instructor Payment Report" |
+
+### 7.6 Footer
+
+```css
+footer {
+  border-top:1px solid var(--border); background:var(--bg-elevated);
+  padding:28px 64px; text-align:center;
+}
+/* Mobile: padding:20px 16px */
+.footer-line1 { font-size:13px; font-weight:500; color:var(--text-secondary); }
+.footer-line1 text: "Empowering Office Efficiency"
+.footer-line2 { font-size:12px; color:var(--text-muted); }
+.footer-line2::before { content:'· '; color:var(--accent-primary); font-weight:700; }
+.footer-line2 text: "An Initiative by Peeyush Singh Rao, Assistant Accounts Officer Grade II"
+```
+
+---
+
+## 8. Module 1 — PLP Report
+
+### 8.1 Panel
+
+ID: `#plp-panel`
+Classes: `page inner-page-wrap flex flex-col px-4 sm:px-6 py-8 sm:py-12 md:px-12 max-w-[1400px] mx-auto w-full gap-8 min-h-screen safe-bottom-mobile`
+
+### 8.2 Constants in web-portal.js
+
+**KARYA_NAMES — 10 fixed indicators (exact strings, in order):**
+```javascript
+const KARYA_NAMES = [
+  "ओपीडी",
+  "प्रकृति परीक्षण",
+  "आयुष सुविधा में पेनलबद्ध व्यक्तियों की संख्या",
+  "उच्च रक्तचाप हेतु परीक्षित 30 वर्ष से अधिक आयु के व्यक्तियों का अनुपात",
+  "मधुमेह हेतु परीक्षित 30 वर्ष से अधिक आयु के व्यक्तियों का अनुपात",
+  "आयुष उपचार पा रहे मधुमेह रोगियों का अनुपात",
+  "आयुष उपचार पा रहे उच्च रक्तचाप रोगियों का अनुपात",
+  "जीवनशैली में परिवर्तन हेतु वर्ष में 06, सात दिवसीय अभियान",
+  "परिवारों को वितरित ब्रोशर",
+  "जनता की भागीदारी वाली अंतक्षेत्रीय बैठकों का आयोजन / भागीदारी",
+];
+```
+
+**PAD_BASE — Base pay per designation:**
+```javascript
+const PAD_BASE = { AMO: 5000, "नर्स/कम्पा": 2000, ANM: 2000, ASHA: 1000 };
+```
+
+**MONTHS (Hindi):**
+```javascript
+["जनवरी","फरवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"]
+```
+
+### 8.3 PLP State Object
+
+```javascript
+let state = {
+  ahwcName: "",
+  jila: "",
+  maah: MONTHS[new Date().getMonth()],   // current month Hindi name
+  varsh: String(new Date().getFullYear()),
+  rows: Array.from({ length: 10 }, () => ({ lakshya: "", prapti: "" })),
+  karmachari: Array.from({ length: 5 }, () => ({
+    naam: "", pad: "", bank_khataa: "", bank_naam: "", ifsc: "", mobile: ""
+  })),
+};
+```
+
+### 8.4 Header Form Fields
+
+| Field | ID | Type | Required | Placeholder |
+|-------|----|------|----------|-------------|
+| AHWC नाम | `#ahwc-name` | text | Yes | "जैसे: AHWC खजूरी बाजार" |
+| जिला | `#jila` | text | Yes | "जैसे: रायपुर" |
+| माह | `#maah` | select | — | 12 Hindi months, current pre-selected |
+| वर्ष | `#varsh` | select | — | currentYear-2 to currentYear+3, current pre-selected |
+
+### 8.5 Table 1 — Performance Indicators
+
+Columns: `क्र. | कार्य का नाम | लक्ष्य | प्राप्ति | प्रतिशत | राशि (₹)`
+Column widths: `40px | 200px+ | 80px | 80px | 90px | 80px`
+
+Row cell classes:
+- `.sno`: serial number, teal (#0a6e6e) bold
+- `.karya-name`: left-aligned, 13px 500-weight
+- `.pct-cell`: amber background #fef5e7, gets class `pct-over` if pct > 100%
+- `.rashi-cell`: teal #0a6e6e bold
+
+Input attributes on every number cell:
+```html
+type="text" inputMode="numeric" pattern="[0-9]*"
+autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+```
+
+Footer row: "कुल: ₹{total} / ₹5000 | प्रदर्शन: {perf}%"
+
+**Exact calculation formulas:**
+```javascript
+function calcPercent(lakshya, prapti) {
+  const l = parseFloat(lakshya), p = parseFloat(prapti);
+  if (!l || isNaN(l) || l === 0 || isNaN(p)) return 0;
+  return Math.round((p / l) * 10000) / 100; // 2 decimal places
+}
+
+function calcRashi(pct) {
+  if (pct < 31)  return 0;
+  if (pct <= 50) return Math.round((pct / 100) * 500);
+  if (pct <= 70) return Math.round(0.75 * 500); // = 375 (fixed)
+  return 500;
+}
+
+function getTotalRashi() { return getRashiArr().reduce((s,v) => s+v, 0); }
+function getPerformancePct() { return Math.round((getTotalRashi() / 5000) * 10000) / 100; }
+```
+
+Payment slab plain language:
+- < 31%: Rs 0
+- 31–50%: round((pct/100) * 500) — ranges from Rs 155 to Rs 250
+- 51–70%: Rs 375 (fixed)
+- > 70%: Rs 500 (max per indicator)
+- Grand max: Rs 5000 (10 x Rs 500)
+
+### 8.6 Table 2 — Staff Payments
+
+Columns: `क्र. | नाम | पद | बैंक खाता | बैंक नाम | IFSC | मोबाइल | भुगतान (₹) | del`
+Column widths: `40px | 130px+ | 110px | 130px+ | 110px+ | 100px | 100px | 100px | 40px`
+
+Designation select options: `"" (-- चुनें --) | AMO | ANM | ASHA | नर्स/कम्पा`
+
+IFSC input: `style="text-transform:uppercase"` — auto-uppercased in state too.
+Delete button: disabled when `karmachari.length <= 1`
+Add button: `#add-karma-btn` "+ कर्मचारी जोड़ें" — new row gets `animation: fadeSlideUp 0.4s ease`
+
+Footer: "कुल भुगतान: {total}"
+
+**Payment calculation:**
+```javascript
+function getPayment(pad) {
+  const base = PAD_BASE[pad] || 0;
+  return Math.round((getPerformancePct() / 100) * base);
+  // = (total_rashi / 5000) * base_pay
+}
+```
+
+### 8.7 Real-time Validation
+
+```javascript
+function validateIfsc(ifsc) { return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc?.toUpperCase()); }
+function validateMobile(mobile) { return /^\d{10}$/.test(mobile); }
+function validateBankAccount(account) { return /^\d{9,}$/.test(account); }
+```
+On valid: add `.td-valid` to TD. On invalid: add `.td-invalid`.
+
+### 8.8 Action Buttons
+
+| Button | ID | Class | Icon |
+|--------|----|-------|------|
+| Print | `#btn-plp-print` | `btn btn-secondary` | Printer |
+| Preview | inline onClick | `btn btn-secondary` | Eye |
+| Save PDF | `#btn-pdf` | `btn btn-primary` | FileDown |
+| Export Excel | `#btn-excel` | `btn btn-secondary` | Table |
+
+Preview button: toggles `.plp-preview-body` div display:none <-> block. Scrolls into view when opened.
+
+### 8.9 PDF Export (`#btn-pdf`)
+
+**Validation gate** (errors array):
+- `ahwc` empty → "AHWC का नाम आवश्यक है"
+- `jila` empty → "जिला आवश्यक है"
+- Per employee: IFSC, mobile, bank_khataa validated
+
+```javascript
+// html2pdf options:
+{
+  margin: [3, 3, 3, 3],  // very tight margins (mm)
+  filename: `AHWC_PLP_Report_${state.maah}_${state.varsh}.pdf`,
+  image: { type: "jpeg", quality: 0.98 },
+  html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, windowWidth: 794 },
+  jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+  pagebreak: { mode: "avoid-all" },
+}
+// Captures: document.getElementById("doc-page")
+```
+
+On success: `soundFX.success()`, `success-pulse` class on button (600ms), `saveReportToHistory()`.
+
+### 8.10 Excel Export (`#btn-excel`)
+
+Sheet name: "PLP Report"
+
+Row structure:
+```
+Row 1:  ["आयुष्मान आरोग्य मंदिर (AHWC) - PLP रिपोर्ट"]
+Row 3:  ["AHWC का नाम:", ahwcName]
+Row 4:  ["जिला:", jila]
+Row 5:  ["माह:", maah]
+Row 6:  ["वर्ष:", varsh]
+Row 8:  ["तालिका 1 - कार्य विवरण एवं प्रदर्शन"]
+Row 9:  [headers]
+Rows 10-19: [1..10, KARYA_NAMES[i], lakshya, prapti, pct%, rashi]
+Row 20: ["","","","","कुल:", total]
+Row 21: ["","","","","प्रदर्शन:", perf%]
+Row 23: ["तालिका 2 - कर्मचारी भुगतान विवरण"]
+Row 24: [headers]
+Rows 25+: employee data
+```
+
+Column widths (wch): `[5, 50, 10, 10, 10, 12, 15, 12]`
+Filename: `PLP_Report_{ahwcName}_{maah}_{varsh}.xlsx` (spaces → underscores)
+
+### 8.11 Document Preview (`#doc-page .doc-page`)
+
+**Dimensions:** width:794px, min-height:1100px
+**Scale:** `calc((100vw - 48px) / 794px)` at <=842px viewport; scale:1 above
+**Font:** `"Noto Serif Devanagari", "Noto Sans Devanagari", serif`
+**Border:** `2px solid #000; border-radius:2px`
+
+**Document structure:**
+
+```
+.doc-header (border-bottom: 3px double #000)
+  .doc-title-top  "आयुष्मान आरोग्य मंदिर (AHWC)"
+  .doc-title-main "मासिक प्रदर्शन आधारित प्रोत्साहन रिपोर्ट(PLP)" [underlined]
+
+.doc-info-row (flex, border, bg #f9f9f9)
+  AHWC नाम: {#doc-ahwc}
+  जिला: {#doc-jila}
+  माह एवं वर्ष: {#doc-maah}
+
+.doc-tbl-title (black bg, white text)
+  "तालिका 1 — कार्य विवरण एवं प्रदर्शन"
+#doc-t1-body + #doc-t1-foot
+
+.doc-tbl-title
+  "तालिका 2 — कर्मचारी भुगतान विवरण"
+#doc-t2-body + #doc-t2-foot
+
+.doc-certify (border, bg #fafafa, text-align:justify)
+  Certification text (see exact text below)
+
+.doc-sig (flex, justify:flex-end)
+  .sig-block (text-align:center, min-width:180px)
+    .sig-line-area (height:36px, border-bottom)
+    .sig-text "हस्ताक्षर प्रभारी अधिकारी / AHWC - {#doc-sig-ahwc}"
+```
+
+**Exact PLP certification text:**
+```
+प्रमाणित किया जाता है कि उपर्युक्त सूची में अंकित AMO , नर्स- कंपाउंडर , ए.एन.एम. व आशा कार्मिको द्वारा माह {माह वर्ष} में मूल्यांकन सूचकों के अनुसार कार्य संपादित किया गया है एवं इससे सम्बन्धित रिकॉर्ड सुरक्षित रख लिया गया है। अतः संबंधित को निर्धारित मासिक दर से पी.एल.पी. का भुगतान किए जाने की अनुशंसा की जाती है।
+```
+
+---
+
+## 9. Module 2 — Staff Attendance
+
+**Status: COMING SOON.** Full code is functional; only the home card is disabled (opacity:0.6, pointer-events:none).
+
+### 9.1 Panel (ID: `#staff-att-panel`)
+
+### 9.2 Top Control Bar (`.att4-topbar`)
+
+```css
+display:flex; align-items:center; justify-content:space-between;
+gap:12px; padding:12px 20px; border-bottom:1px solid var(--border);
+background:var(--bg-surface); position:sticky; top:0; z-index:10;
+```
+
+Left: back button + "कार्मिक उपस्थिति पत्रक" heading + "Staff Attendance Sheet — A4 Landscape PDF" sub
+Right (`.att4-topbar-actions`): Preview btn, Print btn, "PDF सहेजें" btn
+
+### 9.3 State Object
+
+```javascript
+var attState = {
+  officeName: "",
+  kramank: "",
+  codeNo: "",
+  date: todayStr,   // "YYYY-MM-DD" auto-filled
+  from: "",
+  to: "",
+  note: "",
+  staff: [{ name: "", desig: "", prevCL: 0, days: {} }],
+  // days = { "YYYY-MM-DD": "उपस्थित" | "CL" | ... }
+};
+```
+
+### 9.4 Form Fields
+
+| Field | ID | Type | Notes |
+|-------|----|----|-------|
+| कार्यालय राजकीय | `#att-office` | text | Required for PDF |
+| क्रमांक | `#att-kramank` | text | Placeholder "123/2026" |
+| CODE No. | `#att-codeno` | number (inputMode:numeric) | Placeholder "4521" |
+| दिनांक | `#att-date` | date | Auto-filled today |
+| उपस्थिति अवधि From | `#att-from` | date | Max 31-day range |
+| उपस्थिति अवधि To | `#att-to` | date | Validates max 31 days |
+| नोट | `#att-note` | textarea rows=2 | Optional |
+
+Period label hint: "(अधिकतम 31 दिन — चुनते ही तालिका बनेगी)"
+
+### 9.5 Attendance Options (ATT_OPTIONS — exact strings)
+
+```javascript
+var ATT_OPTIONS = [
+  "उपस्थित", "Day off", "CL", "चाइल्डकेयरलीव", "PL",
+  "परिवर्तित अवकाश", "असाधारण अवकाश", "प्रसूति अवकाश",
+  "पितृत्व अवकाश", "willful absence", "Onduty",
+  "अवकाश पर", "कार्यमुक्त"
+];
+```
+
+### 9.6 Summary Columns
+
+- **उपस्थित count**: days where value === "उपस्थित"
+- **CL count**: days where value === "CL"
+- **Previous CL** (`prevCL`): editable number per row
+
+### 9.7 Preview Toggle (`#att-btn-preview`)
+
+**When preview ON:**
+- `#att-doc.classList.add("att4-pdf-mode")`
+- Button text → "✏️ संपादन"
+- `.att4-form-wrap` hidden
+- `#att-preview-banner` shown (dark green bar)
+- Document scrolled into view
+
+**When preview OFF:**
+- Remove `att4-pdf-mode`
+- Button text → "👁 Preview"
+- Form wrap restored, banner hidden
+
+**Preview banner (`#att-preview-banner`):**
+```
+background: #1e3a2f, color: #fff, padding: 8px 20px, fontSize: 12px
+Green circle (8px, #22c55e) + "PDF प्रीव्यू मोड — यह दृश्य हूबहू PDF जैसा है"
+Right: "संपादन के लिए 'संपादन' बटन दबाएं"
+```
+
+**Green glow in pdf-mode:**
+```css
+#att-doc.att4-pdf-mode { box-shadow: 0 0 0 3px #22c55e44, 0 6px 32px rgba(0,0,0,.22); }
+```
+
+### 9.8 `att4-pdf-mode` CSS Rules
+
+```css
+#att-doc.att4-pdf-mode .no-print         { display: none !important; }
+#att-doc.att4-pdf-mode .print-only       { display: block !important; }
+#att-doc.att4-pdf-mode .att4-sel         { display: none !important; }
+#att-doc.att4-pdf-mode .att4-vspan       { display: flex !important; }
+#att-doc.att4-pdf-mode .att4-ninp        { display: none !important; }
+#att-doc.att4-pdf-mode .att4-dinp        { display: none !important; }
+#att-doc.att4-pdf-mode .att4-pinp        { display: none !important; }
+#att-doc.att4-pdf-mode .att4-name-print  { display: flex !important; }
+#att-doc.att4-pdf-mode .att4-pspan       { display: inline !important; }
+#att-doc.att4-pdf-mode .att4-th-del      { display: none !important; }
+#att-doc.att4-pdf-mode .att4-td-del      { display: none !important; }
+```
+
+### 9.9 PDF Export
+
+**Validation:** officeName empty → toast; from/to not set → toast; html2canvas/jspdf must be loaded
+
+**PDF generation steps:**
+1. If preview mode on, exit it
+2. Show overlay
+3. `el.classList.add("att4-pdf-mode")`
+4. `requestAnimationFrame` x2 → `document.fonts.ready` → `setTimeout(r, 1500)` (1.5s font wait)
+5. Force `"Noto Sans Devanagari", sans-serif` on every child node via inline style
+6. `html2canvas(el, { scale:2, useCORS:true, allowTaint:true, backgroundColor:"#ffffff", scrollX:0, scrollY:-window.scrollY, windowWidth:el.scrollWidth, windowHeight:el.scrollHeight, logging:false })`
+7. Remove `att4-pdf-mode`, restore font-family on all nodes
+8. `canvas.toDataURL("image/png")`
+9. Create jsPDF: auto orientation based on canvas ratio, `unit:"px"`, `format:[pdfW, pdfH]` (canvas/2)
+10. `pdf.addImage(imgData, "PNG", 0, 0, pdfW, pdfH)`
+11. `pdf.save("Upasthiti_Patrak_{from}_to_{to}.pdf")`
+12. `soundFX.success()`, `saveReportToHistory()`, hide overlay
+
+### 9.10 Document Layout (`#att-doc .att4-doc-page`)
+
+**Dimensions:** 1122x794px (A4 landscape at 96dpi)
+**Scale:** `calc((100vw - 96px) / 1122px)`, transform-origin: top left
+**Full size at:** >=1218px viewport
+
+**Column widths:**
+```css
+.att4-th-no:   22px
+.att4-th-name: 110px
+.att4-th-day:  22px (min:21px max:23px)
+.att4-th-sum:  42px (min:38px), height:90px
+```
+
+**Day cell vertical text:**
+```css
+writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg);
+```
+
+**Exact attendance certification text:**
+```
+प्रमाणित किया जाता है कि उपस्थिति पत्रक का मिलान उपस्थिति पंजिका से कर लिया गया है, साथ ही कोई भी कार्मिक बिना सक्षम स्तर से अवकाश स्वीकृत कराए उपस्थिति पत्रक में उल्लिखित अवधि के दौरान अनुपस्थित नहीं रहा है।
+```
+
+### 9.11 Excel Export
+
+Sheet name: "उपस्थिति पत्रक"
+Filename: `Upasthiti_Patrak_{from}_{to}.xlsx`
+
+Row structure:
+```
+Row 1: ["आयुर्वेद विभाग राजस्थान सरकार"] — merged full width
+Row 2: ["कार्यालय राजकीय {officeName}"] — merged
+Row 3: ["क्रमांक - उपस्थिति / {kramank}", ..., "दिनांक {date}"]
+Row 4: ["उपस्थिति पत्रक"] — merged
+Row 5: ["उपस्थिति अवधि {from} से {to} तक"] — merged
+Row 6: Month group row spanning day cols + summary headers
+Row 7: ["क्र.सं.", "नाम कार्मिक मय पद", day1..dayN, "CL period", "CL prev", "CL total"]
+Rows 8+: Staff data
+Blank row
+Certification text
+Signature rows (right-aligned)
+```
+
+CL counting in Excel uses "आकस्मिक अवकाश" (differs from ATT_OPTIONS which uses "CL" — legacy mismatch).
+
+---
+
+## 10. Module 3 — Yoga Instructor
+
+### 10.1 Panel (ID: `#yog-panel`)
+
+Classes: same as PLP panel — `page inner-page-wrap flex flex-col px-4 sm:px-6 py-8 sm:py-12 md:px-12 max-w-[1400px] mx-auto w-full gap-8 min-h-screen safe-bottom-mobile`
+
+### 10.2 Constants
+
+```javascript
+var MALE_CAP      = 8000;   // Rs 8,000 max for male trainers
+var FEMALE_CAP    = 5000;   // Rs 5,000 max for female trainers
+var RATE_PER_HOUR = 250;    // Rs 250 per hour
+var MAX_IEC_MALE  = 2;      // Max 2 IEC hours for male
+
+var CERT_TEXT = "प्रमाणित किया जाता है कि उपर्युक्त टेबल में उल्लेखित दिवसों में योग प्रशिक्षक द्वारा प्रतिदिन एक घंटे से अधिक कार्य संपादित किया गया एवं उनके कार्य से संतुष्ट हूँ। कॉलम संख्या 9 में अंकित राशि के भुगतान की अनुशंसा की जाती है।";
+```
+
+### 10.3 Leap Year
+
+```javascript
+function getDaysInMonth(monthIdx, year) {
+  if (monthIdx === 1) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28;
+  }
+  return YOG_MONTH_DAYS[monthIdx];
+}
+```
+
+### 10.4 Month Select Encoding
+
+Value = `monthIdx * 10000 + year`
+
+Examples:
+- January 2026: `0 * 10000 + 2026 = 2026`
+- March 2026: `2 * 10000 + 2026 = 22026`
+
+Decode: `monthIdx = Math.floor(val / 10000)`, `year = val % 10000`
+
+Range: 6 months back to 5 months forward from today.
+
+### 10.5 Yoga State Object
+
+```javascript
+var yogState = {
+  centerName: "",
+  kramank: "",
+  date: "",          // auto-filled with today's date on init
+  monthVal: 0,       // encoded int (see 10.4)
+  rows: [{ naam: "", gender: "पुरुष", hoursYog: "", hoursIEC: "" }],
+};
+```
+
+### 10.6 Header Form Fields
+
+| Field | ID | Grid span | Notes |
+|-------|----|-----------|-------|
+| केंद्र का नाम | `#yog-center-name` | md:col-span-2 | Required for PDF. Placeholder: "केंद्र का पूरा नाम दर्ज करें". Sub-label: "(कार्यालय आयुष्मान आरोग्य मंदिर राजकीय)" |
+| क्रमांक | `#yog-kramank` | half | "(वैकल्पिक)" |
+| दिनांक | `#yog-date` | half | type="date", auto-filled today |
+| माह | `#yog-month` | md:col-span-2, maxWidth:280px | `<select>` |
+
+### 10.7 Form Table — 10 Columns
+
+Double header row: row 1 = column numbers 1–9, row 2 = column names.
+
+| Col# | Width | Header | Behavior |
+|------|-------|--------|----------|
+| 1 | 32px | क्र.सं. | Auto serial |
+| 2 | 130px+ | नाम योग प्रशिक्षक | text input, `data-field="naam"` |
+| 3 | 110px | महिला / पुरुष | `<select>` options: पुरुष / महिला |
+| 4 | 80px | दिवस संख्या (स्वतः) | **Read-only** = `meta.days`, `background:#f5f5f5` |
+| 5 | 90px | जन सामान्य योग घंटे | `type="number" min=0 max=meta.days step=1` |
+| 6 | 85px | IEC कार्यक्रम घंटे (पुरुष: max 2) | Male: `type="number" min=0 max=2 step=1`; Female: N/A cell (greyed, pointer-events:none) |
+| 7 | 80px | कुल घंटे | Read-only computed, `background:#f5f5f5` |
+| 8 | 80px | दर ₹250/- | Read-only "₹250/-", `background:#f5f5f5` |
+| 9 | 90px | कुल भुगतान राशि (₹) | Read-only; amber + `(सीमित)` if capped |
+| Del | 32px | — | `no-print`, `rm-btn`, disabled when 1 row |
+
+**Inline validation errors (shown below input in form):**
+- Col 5: `<div style="color:#dc2626;font-size:9px">0–{days} के बीच होना चाहिए</div>`
+- Col 6: `<div style="color:#dc2626;font-size:9px">IEC घंटे अधिकतम 2 हो सकते हैं</div>`
+
+**Cap indicator in form UI (NOT in PDF):**
+```html
+<span style="font-size:9px;color:#d97706">(सीमित)</span>
+```
+Color when capped: `color:#d97706;font-weight:700` (amber)
+Color when not capped: `font-weight:700;color:var(--accent-primary)` (green)
+
+### 10.8 In-Place Cell Update (performance optimization)
+
+On col5/col6 input change — do NOT re-render full row (preserves input focus):
+```javascript
+// td indices: 0=serial, 1=naam, 2=gender, 3=col4, 4=col5, 5=col6, 6=col7, 7=col8, 8=col9, 9=del
+tds[6].textContent = calc.totalHours;
+tds[8].innerHTML = '<span style="...">Rs{payment}/-</span>{capSuffix}';
+```
+Full `renderYogTable()` only called on gender change.
+Doc update debounced: `window._debouncedRenderYogDoc = debounce(renderYogDoc, 200)`
+
+### 10.9 `calcYogRow(row)` — Exact Formula
+
+```javascript
+function calcYogRow(row) {
+  var isFemale = row.gender === "महिला";
+  var meta = getSelectedMonthMeta();
+  var daysInMonth = meta.days;
+
+  var hoursYog = Math.max(0, Math.floor(parseFloat(row.hoursYog) || 0));
+  hoursYog = Math.min(hoursYog, daysInMonth);
+
+  var hoursIEC = 0;
+  if (!isFemale) {
+    hoursIEC = Math.max(0, Math.floor(parseFloat(row.hoursIEC) || 0));
+    hoursIEC = Math.min(hoursIEC, MAX_IEC_MALE);  // max 2
+  }
+
+  var totalHours = hoursYog + hoursIEC;
+  var rawPayment = totalHours * RATE_PER_HOUR;   // * 250
+  var cap = isFemale ? FEMALE_CAP : MALE_CAP;    // 5000 or 8000
+  var isCapped = rawPayment > cap;
+  var payment = isCapped ? cap : rawPayment;
+
+  return { daysInMonth, hoursYog, hoursIEC, totalHours, rate: 250, rawPayment, payment, isCapped, isFemale };
+}
+```
+
+When gender changes to "महिला", `hoursIEC` is reset to `""` in the row state.
+
+### 10.10 Action Buttons
+
+| Button | ID | Class | Icon |
+|--------|----|-------|------|
+| Print | `#yog-btn-print` | `btn btn-secondary` | Printer |
+| Preview | `#yog-btn-preview` | `btn btn-secondary` | Eye |
+| Excel | `#yog-btn-excel` | `btn btn-excel` | Table |
+| Save PDF | `#yog-btn-pdf` | `btn btn-primary` | Download |
+
+**Preview:** toggles `.yog-preview-body` display. Scrolls into view when opened.
+
+**Print (`printYogDoc()`):** opens `window.open("","_blank")`, writes `yog-doc-page.outerHTML` with inline CSS, calls `win.print()` after 400ms delay.
+
+### 10.11 PDF Export (`#yog-btn-pdf`)
+
+**Validation (renders into `#yog-err-box`):**
+```javascript
+if (!centerName.trim()) errors.push("केंद्र का नाम भरें");
+if (!kramank.trim())    errors.push("क्रमांक भरें");
+if (!date)              errors.push("दिनांक भरें");
+// Per row: if (!naam.trim()) errors.push("पंक्ति {i+1}: प्रशिक्षक का नाम भरें");
+```
+
+```javascript
+// html2pdf options:
+{
+  margin: [15, 15, 15, 15],  // wider margins (mm)
+  filename: "Yog_Shikshak_{label.replace(' ','_')}.pdf",
+  image: { type: "jpeg", quality: 0.98 },
+  html2canvas: { scale: 2, useCORS: true },
+  jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+}
+// Captures: document.getElementById("yog-doc-page")
+```
+
+### 10.12 Document Preview (`#yog-doc-page .doc-page`)
+
+Font: `"Noto Sans Devanagari", serif`, 8pt
+
+```
+Line 1: "आयुर्वेद विभाग राजस्थान सरकार"
+         center, fontWeight:700, fontSize:11pt, letterSpacing:.03em, mb:2px
+
+Line 2: "कार्यालय — आयुष्मान आरोग्य मंदिर राजकीय {#yog-doc-center}"
+         center, fontSize:8.5pt, borderBottom:1px solid #000, pb:4px, mb:5px
+
+Line 3: "क्रमांक: {#yog-doc-kramank}     दिनांक: {#yog-doc-date}"
+         flex space-between, fontSize:8pt, mb:5px
+         Date formatted: hi-IN locale e.g. "02 जनवरी 2026"
+
+Line 4: "योग प्रशिक्षक मानदेय उपस्थिति पत्रक"
+         center, fontWeight:700, fontSize:10pt, textDecoration:underline,
+         letterSpacing:.03em, margin:5px 0 2px
+
+Line 5: "माह — {#yog-doc-month}"
+         center, fontSize:8.5pt, mb:8px
+```
+
+**Table colgroup fixed widths:** `5% | 20% | 12% | 8% | 12% | 10% | 8% | 10% | 15%`
+
+**Double header:** row1 = numbers 1–9 (fontWeight:700, fontSize:7pt, bg:#f0f0f0); row2 = Hindi names (fontSize:6.5pt)
+
+**Body cells (from renderYogDoc):**
+- Col3: `{gender} योग प्रशिक्षक` e.g. "पुरुष योग प्रशिक्षक"
+- Col4: `meta.days` (actual days in month, NOT from row)
+- Col6: "N/A" (italic, grey) for female; number for male
+- Col9: `₹{payment.toLocaleString("en-IN")}/-` — NO `(सीमित)` badge in PDF
+
+**Certification block:**
+```
+marginTop:10px, fontSize:7pt, lineHeight:1.7, textAlign:justify
+```
+Exact text:
+```
+प्रमाणित किया जाता है कि उपर्युक्त टेबल में उल्लेखित दिवसों में योग प्रशिक्षक द्वारा प्रतिदिन एक घंटे से अधिक कार्य संपादित किया गया एवं उनके कार्य से संतुष्ट हूँ। कॉलम संख्या 9 में अंकित राशि के भुगतान की अनुशंसा की जाती है।
+```
+
+**Signature block:**
+```
+marginTop:28px, textAlign:right, fontSize:7.5pt
+  inline-block, minWidth:160px, textAlign:center
+    height:40px, borderBottom:1.5px solid #000, mb:4px  <- signature line
+    "हस्ताक्षर प्रभारी अधिकारी" (fontWeight:700)
+    {#yog-doc-seal} = centerName, fontSize:7pt, fontStyle:italic
+```
+
+### 10.13 Excel Export
+
+Sheet name: "योग प्रशिक्षक"
+Column widths (wch): `[6, 28, 20, 14, 18, 18, 14, 14, 20]`
+Filename: `Yog_Shikshak_{label.replace(' ','_')}.xlsx`
+
+Row structure:
+```
+Row 1: ["आयुर्वेद विभाग राजस्थान सरकार"]
+Row 2: ["कार्यालय आयुष्मान आरोग्य मंदिर राजकीय — {centerName}"]
+Row 3: ["क्रमांक: {kramank}", "", "", "", "", "", "", "", "दिनांक: {date}"]
+Row 4: ["योग प्रशिक्षक मानदेय उपस्थिति पत्रक", "", "", "", "", "", "", "", "माह: {label}"]
+Row 5: []
+Row 6: ["क्र.सं.", "नाम योग प्रशिक्षक", "महिला / पुरुष", "दिवस संख्या",
+        "जन सामान्य योग घंटे", "IEC कार्यक्रम घंटे", "कुल घंटे",
+        "दर ₹250/-", "कुल भुगतान राशि (₹)"]
+Row 7+: [idx+1, naam, gender+" योग प्रशिक्षक", meta.days, hoursYog,
+          isFemale?"N/A":hoursIEC, totalHours, "₹250/-", "₹{payment}/-"]
+Blank row
+[CERT_TEXT]
+```
+
+---
+
+## 11. LocalStorage Keys and Draft Auto-Save
+
+| Key | Module | Debounce | Trigger |
+|-----|--------|----------|---------|
+| `"plp_draft"` | PLP | 1500ms | input + change on `#plp-panel` |
+| `"att_draft"` | Staff Attendance | 1500ms | Explicitly called |
+| `"yog_draft"` | Yoga | 1500ms | input + change on `#yog-panel` |
+| `"ss_report_history"` | All | Immediate | On every PDF export |
+| `"soundEnabled"` | Sound | Immediate | On toggle click |
+
+### PLP Draft JSON shape:
+```json
+{
+  "ahwcName": "", "jila": "", "maah": "जनवरी", "varsh": "2026",
+  "rows": [{"lakshya":"","prapti":""},...x10],
+  "karmachari": [{"naam":"","pad":"","bank_khataa":"","bank_naam":"","ifsc":"","mobile":""},...],
+  "savedAt": "2026-01-01T12:00:00.000Z"
+}
+```
+Restore: fills all header inputs + state + `renderAll()` + toast "📂 PLP ड्राफ्ट पुनः लोड किया गया"
+
+### Staff Attendance Draft JSON shape:
+```json
+{
+  "officeName": "", "kramank": "", "codeNo": "", "date": "2026-01-01",
+  "from": "", "to": "", "note": "",
+  "staffRows": [{"name":"","desig":"","prevCL":0,"days":{}}],
+  "savedAt": "2026-01-01T12:00:00.000Z"
+}
+```
+
+### Yoga Draft JSON shape:
+```json
+{
+  "centerName": "", "kramank": "", "date": "2026-01-01",
+  "monthVal": 2026,
+  "rows": [{"naam":"","gender":"पुरुष","hoursYog":"","hoursIEC":""}],
+  "savedAt": "2026-01-01T12:00:00.000Z"
+}
+```
+
+---
+
+## 12. Report History System
+
+Key: `"ss_report_history"` | Max entries: 20
+
+### Entry shape:
+```javascript
+{
+  id: Date.now().toString(),
+  type: "plp" | "att" | "yog",
+  title: "PLP रिपोर्ट" | "उपस्थिति पत्रक" | "योग प्रशिक्षक",
+  subtitle: "ahwcName or officeName or centerName",
+  period: "माह वर्ष or from–to",
+  generatedAt: new Date().toISOString(),
+  snapshot: JSON.stringify({...full state...}),
+}
+```
+
+### `renderHistorySection()`
+
+- Target: `#history-section` on home screen (display:none by default)
+- 0 entries → display:none
+- >0 entries → display:block
+- Icons: PLP = "📊", Yoga = "🧘", Attendance = "📋"
+- Date format: hi-IN locale `day:2-digit, month:short, year:numeric`
+
+### History item CSS:
+```css
+.history-item {
+  display:flex; align-items:center; gap:16px;
+  background:var(--bg-surface); border:1px solid var(--border);
+  border-radius:12px; padding:16px;
+  hover: border rgba(26,92,56,.3), translateX(4px), shadow-sm
+}
+```
+Each has: 40x40 icon (bg-elevated rounded), info (title+subtitle+date), actions (restore + delete).
+
+### Restore behavior:
+- **PLP**: hydrates state, syncs inputs, `renderAll()`, `showPanel("plp-panel")`
+- **Yoga**: writes snapshot to `"yog_draft"`, `showPanel("yog-panel")`, after 100ms hydrates `window._yogState` + calls `window._renderYogTable()` + `window._renderYogDoc()`
+- **Att**: not implemented (only PLP + Yoga handled in `restoreFromHistory`)
+
+---
+
+## 13. Sound System
+
+### Implementation (Web Audio API — no files)
+
+```javascript
+window.soundFX = {
+  click:   () => playTone(800, 0.06, 0.1, "sine"),
+  success: () => {
+    playTone(523, 0.12, 0.15, "sine");              // C5
+    setTimeout(() => playTone(659, 0.15, 0.15, "sine"), 80);   // E5
+    setTimeout(() => playTone(784, 0.18, 0.12, "sine"), 170);  // G5
+  },
+  error: () => {
+    playTone(300, 0.15, 0.12, "triangle");
+    setTimeout(() => playTone(260, 0.2, 0.1, "triangle"), 120);
+  },
+  toggle: () => playTone(600, 0.05, 0.08, "sine"),
+};
+```
+
+### Click Ripple + Sound
+
+Global click listener on `.home-card,.btn-premium,.btn-pdf,.add-row-btn,.back-btn,.rm-btn,.sound-toggle`:
+- Creates `.ripple-wave` span at click coordinates
+- Size = `max(rect.width, rect.height) * 2.5`
+- Removes after 600ms
+- Calls `window.soundFX.click()`
+
+```css
+.ripple-wave {
+  position:absolute; border-radius:50%;
+  background: radial-gradient(circle, rgba(245,166,35,0.3) 0%, transparent 70%);
+  transform:scale(0);
+  animation: ripple-expand 600ms ease-out forwards;
+  pointer-events:none;
+}
+@keyframes ripple-expand { to { transform:scale(4); opacity:0; } }
+```
+
+---
+
+## 14. PWA and Service Worker
+
+### Registration (App.tsx)
+```javascript
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(err => console.warn(...));
+  });
+}
+```
+
+### Install Prompt (`#pwa-install-btn`)
+- Hidden by default (display:none)
+- Shown when `beforeinstallprompt` fires
+- Click: `deferredPrompt.prompt()` → toast "✅ ऐप इंस्टॉल हो रहा है..."
+- `appinstalled` event: toast "✅ Soochna Sahayak इंस्टॉल हो गया!"
+
+### Mobile Hint
+First visit on mobile (<768px):
+```javascript
+sessionStorage.setItem("btn_hint_shown", "1");
+setTimeout(() => showToast("👇 नीचे बटन उपलब्ध हैं", 2500), 800);
+```
+
+---
+
+## 15. Animation System
+
+### Keyframes
+
+| Name | Effect |
+|------|--------|
+| `riseUp` | opacity 0→1, translateY 28px→0 |
+| `fadeIn` | opacity 0→1 |
+| `fadeScale` | opacity 0→1, scale 0.95→1 |
+| `slideInRight` | opacity 0→1, translateX 20px→0 |
+| `slideDown` | opacity 0→1, translateY -100%→0 (navbar) |
+| `pulse` | box-shadow glow expand/contract (brand dot) |
+| `bounceDot` | translateY 0→-10px→0, opacity 0.4→1→0.4 (loading dots) |
+| `rowSlide` | opacity 0→1, translateX -8px→0 (table rows) |
+| `growRule` | width 0→60px (hero divider) |
+| `iconBounce` | scale 1→1.15→1.05 (card icon hover) |
+| `pageFadeIn` | opacity 0→1, translateY 12px→0 |
+| `ripple-expand` | scale 0→4, opacity→0 (click ripple) |
+
+### Animation Classes
+```css
+.animate-rise-up        { animation: riseUp 700ms var(--ease-out-expo) both; }
+.animate-fade-in        { animation: fadeIn 400ms var(--ease-out-quart) both; }
+.animate-fade-scale     { animation: fadeScale 500ms var(--ease-out-expo) both; }
+.animate-slide-in-right { animation: slideInRight 400ms var(--ease-out-quart) both; }
+```
+
+### Delay Classes
+`.delay-100` through `.delay-700` (100ms steps)
+
+### Table Row Stagger
+`tbody tr:nth-child(1..10)` get `rowSlide` with 50ms steps (50, 100, 150...500ms).
+
+### Inner Page Stagger
+`.inner-page-wrap > *:nth-child(1..4)` get `riseUp` with 0, 60, 120, 180ms delays.
+
+### Scroll-Triggered Panels
+`.form-panel.scroll-reveal`: starts `opacity:0; transform:translateY(20px)`. IntersectionObserver (threshold 0.1) adds `.panel-visible` → `opacity:1; transform:none` (500ms transition).
+
+### Typewriter Effect
+```javascript
+function typewriter(element, text, speed=20) {
+  element.textContent = "";
+  var chars = [...text]; // spread for proper Hindi Unicode
+  var i = 0;
+  var timer = setInterval(function() {
+    element.textContent += chars[i++];
+    if (i >= chars.length) clearInterval(timer);
+  }, speed);
+}
+```
+Applied to certification block via IntersectionObserver (threshold 0.5). Only runs if NOT `prefers-reduced-motion`.
+
+---
+
+## 16. CSS Architecture
+
+### File: `src/index.css`
+
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+```
+
+Three layers: `@theme` (Tailwind tokens), `@layer base` (variables + resets), `@layer components` (cards, buttons, forms, badges), `@layer utilities` (print, scrollbar, focus).
+
+### File: `src/web-portal.css`
+
+Document-specific styles for PDF output + Staff Attendance v4 components.
+
+### Table Utility Classes (web-portal.css)
+
+```css
+.sno      { background:#f0fafa; font-weight:700; color:#0a6e6e; width:40px; text-align:center; }
+.karya-name { text-align:left; padding:8px 12px; font-size:.8125rem; font-weight:500; }
+.pct-cell { background:#fef5e7; font-weight:700; color:#d97706; }
+.rashi-cell { font-weight:700; color:#0a6e6e; }
+```
+
+### Custom Scrollbar
+
+```css
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:var(--bg-base); }
+::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:4px; border:2px solid var(--bg-base); }
+::-webkit-scrollbar-thumb:hover { background:var(--text-muted); }
+```
+
+---
+
+## 17. Print and PDF Styles
+
+### @media print rules
+
+```css
+.no-print { display: none !important; }
+.print-only { display: block !important; }
+body::before, body::after { display: none !important; }
+body { border-top: none !important; }
+@page { size: A4 landscape; margin: 6mm; }  /* Staff Attendance */
+tr { break-inside: avoid; }
+```
+
+### Responsive Document Scaling
+
+**PLP / Yoga (`.doc-page`):**
+```css
+transform: scale(calc((100vw - 48px) / 794px));
+transform-origin: top center;
+margin-bottom: calc(((100vw - 48px) / 794 - 1) * 1100px);
+/* No scale at >=842px viewport */
+```
+
+**Staff Attendance (`.att4-doc-page`):**
+```css
+width: 1122px;
+transform: scale(calc((100vw - 96px) / 1122px));
+transform-origin: top left;
+/* No scale at >=1218px viewport */
+```
+
+---
+
+## 18. Express API Server
+
+### File: `artifacts/api-server/src/app.ts`
+
+```typescript
+const app = express();
+const PORT = process.env.PORT || 8080;
+
+// MIME type for JS modules
+app.use((req, res, next) => {
+  if (req.url.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript');
+  next();
+});
+
+app.use(express.json());
+app.use("/api", healthRouter);
+
+// Static files (production build)
+app.use(express.static(path.join(__dirname, "../../soochna-sahayak/dist/public")));
+
+// SPA catch-all — MUST use "(.*)" NOT "*" (path-to-regexp v8)
+app.get("(.*)", (_req, res) => {
+  res.sendFile(path.join(staticDir, "index.html"));
+});
+
+app.listen(PORT);
+```
+
+### Routes
+- `GET /api/health` → `{ status: "ok", timestamp: ... }`
+
+### Build
+Uses `build.mjs` with esbuild. Output: `dist/index.mjs`.
+
+---
+
+## 19. Critical Gotchas and Conventions
+
+1. **`web-portal.js` is NOT HMR-aware.** Static file in `public/`. Changes require full page reload.
+
+2. **`html2pdf.js` MUST be loaded** before any PLP or Yoga PDF export. It is loaded 3rd in CDN chain (after jspdf).
+
+3. **Yoga col4 is always `meta.days`** — never from `row`. yogState rows have no `days` property.
+
+4. **In-place cell updates for Yoga** — col5/col6 input updates only `tds[6]` and `tds[8]` directly. Full `renderYogTable()` only on gender change (to preserve input focus).
+
+5. **`(सीमित)` badge ONLY in form UI** — never rendered in the PDF document.
+
+6. **Express wildcard: use `"(.*)"` NOT `"*"`** — path-to-regexp v8 breaking change. The old `"*"` crashes the server.
+
+7. **Staff Attendance PDF** uses `html2canvas + jspdf` (image-based). PLP + Yoga use `html2pdf.js` (DOM-based). Fundamentally different approaches.
+
+8. **Gender change to महिला clears hoursIEC** to `""` in that row.
+
+9. **Month select encoding:** `monthIdx * 10000 + year`. Decode: `Math.floor(val / 10000)` and `val % 10000`.
+
+10. **Staff Attendance variable shadowing:** IIFE uses local `state` (shadows PLP's `state`). Also exposes `attState` for `exportAttToExcel()`.
+
+11. **PDF overlay activation quirk:** PLP uses `overlay.classList.add/remove("active")`. Yoga uses direct `overlay.style.opacity` and `overlay.style.pointerEvents` (bypasses the CSS class).
+
+12. **PLP initializes with 5 staff rows:** `Array.from({ length: 5 }, ...)` — not 0 or 1.
+
+13. **`#doc-page` is PLP's capture target. `#yog-doc-page` is Yoga's capture target.** Must remain distinct.
+
+14. **`window._yogState`, `window._renderYogTable`, `window._renderYogDoc`** are exposed by the Yoga IIFE so the history system can restore Yoga reports.
+
+15. **History section location:** `#history-section` is inside `#home-screen`, after the card grid. Hidden until first PDF is generated.
+
+16. **Staff Attendance cert text counts CL as "आकस्मिक अवकाश" in Excel** but ATT_OPTIONS uses "CL" — legacy mismatch, do not try to fix without testing.
+
+17. **Theme is always forced to light:** `document.documentElement.setAttribute("data-theme", "light")` is called in BOTH App.tsx and web-portal.js. Dark mode CSS exists but is never activated.
+
+18. **Mobile button hint** uses `sessionStorage` (not localStorage) so it shows once per session.
+
+19. **PLP panel footer** (not home footer): "Made By Peeyush Singh, Assistant Accounts Officer II" — `no-print` class, 13px muted, `mt-12 mb-6`.
+
+20. **`@theme {}` AND `:root {}` both define the same tokens.** `@theme` exposes them as Tailwind utilities. `:root` exposes them as CSS custom properties. Both must stay in sync.
+
+
+MASTER CLAUDE PROMPT
+
+SOOCHNA SAHAYAK v2.0
+
+Generate Complete PRD + TRD + Architecture + UX + Validation + PDF Strategy + Agent Handoff + Development Roadmap
+
+You are a Principal Product Architect, Government SaaS Specialist, Senior UX Designer, Senior Technical Architect, Senior React Engineer, Senior PDF Systems Engineer, and Enterprise Documentation Writer.
+
+Your task is NOT to build the application.
+
+Your task is to create a COMPLETE IMPLEMENTATION PACKAGE consisting of:
+
+1. Product Requirements Document (PRD)
+2. Technical Requirements Document (TRD)
+3. UX Specification
+4. UI Specification
+5. Design System Documentation
+6. Information Architecture
+7. User Flows
+8. Validation Rules
+9. State Management Plan
+10. PDF Generation Strategy
+11. Print Strategy
+12. Data Models
+13. Component Hierarchy
+14. Folder Structure
+15. Development Roadmap
+16. Testing Strategy
+17. Edge Cases
+18. Agent Handoff Document
+19. Implementation Order
+20. Acceptance Criteria
+
+Output should be professional software documentation.
+
+Do NOT generate code.
+
+Do NOT skip any requirement.
+
+Assume the next AI Agent knows absolutely NOTHING about the project.
+
+Everything must be documented in enough detail that another AI agent can build the application from scratch.
+
+---
+
+PRODUCT NAME
+
+Soochna Sahayak
+
+---
+
+PRODUCT TYPE
+
+Government Productivity SaaS
+
+Department:
+Ayurveda Department
+Government of Rajasthan
+
+Purpose:
+
+Replace manually created government reports and attendance sheets with digital generation, PDF export, print-ready documents, and Excel exports.
+
+---
+
+DESIGN SYSTEM
+
+The entire application must follow a premium government SaaS design language.
+
+Design Identity:
+
+Warm Parchment Edition
+
+Feel:
+
+Traditional Government Documentation
++
+Modern SaaS Experience
+
+---
+
+GLOBAL RULES
+
+Theme Toggle must be REMOVED from the entire application.
+
+Dark Mode must be REMOVED.
+
+Application should always open in LIGHT MODE.
+
+No theme switch button anywhere.
+
+No theme logic.
+
+No theme persistence.
+
+No dark mode CSS.
+
+Single light theme only.
+
+---
+
+COLOR SYSTEM
+
+Background:
+
+#FAFAF5
+
+Cards:
+
+#FFFFFF
+
+Elevated Surfaces:
+
+#F4F3EC
+
+Primary Green:
+
+#1A5C38
+
+Primary Hover:
+
+#14472D
+
+Accent Light:
+
+#E8F2EC
+
+Amber:
+
+#B45309
+
+Text Primary:
+
+#1C1917
+
+Text Secondary:
+
+#44403C
+
+Text Muted:
+
+#A8A29E
+
+Border:
+
+#E2DFD5
+
+Border Strong:
+
+#C5BFB0
+
+Success:
+
+#16A34A
+
+Warning:
+
+#B45309
+
+Error:
+
+#DC2626
+
+---
+
+TYPOGRAPHY
+
+Headings:
+
+Lora
+
+Body:
+
+DM Sans
+
+Numbers:
+
+JetBrains Mono
+
+Hindi Documents:
+
+Noto Sans Devanagari
+
+Official Print Documents:
+
+Noto Serif Devanagari
+
+---
+
+TECH STACK
+
+Frontend:
+
+React
+Vite
+TypeScript
+
+Styling:
+
+Tailwind CSS v4
+
+UI:
+
+shadcn/ui
+
+Icons:
+
+Lucide React
+
+PDF:
+
+html2pdf.js
+
+Additional PDF:
+
+html2canvas + jsPDF
+
+Excel:
+
+SheetJS
+
+Backend:
+
+Express 5
+
+ORM:
+
+Drizzle
+
+Database:
+
+PostgreSQL
+
+Package Manager:
+
+pnpm
+
+Monorepo Architecture
+
+---
+
+APPLICATION MODULES
+
+1. PLP REPORT
+2. STAFF ATTENDANCE
+3. YOGA INSTRUCTOR HONORARIUM
+
+All modules active.
+
+No "Coming Soon".
+
+---
+
+MODULE 1
+
+PLP REPORT
+
+Use all requirements below.
+
+Table 1 must contain exactly 10 rows.
+
+Rows are fixed.
+
+Cannot be added.
+
+Cannot be removed.
+
+Indicators:
+
+1. OPD
+2. प्रकृति परीक्षण
+3. उच्च रक्तचाप स्क्रीनिंग
+4. मधुमेह स्क्रीनिंग
+5. Sickle Cell Screening
+6. IEC/BCC Program
+7. गृह भ्रमण
+8. आयुष्मान कार्ड
+9. CBAC Form
+10. PMMVY
+
+Columns:
+
+Target
+
+Achievement
+
+Percentage
+
+Amount
+
+Percentage Auto Calculation:
+
+achievement ÷ target ×100
+
+Payment Rules:
+
+<31% = 0
+
+31-50% = proportional
+
+51-70% = 375
+
+«70% = 500»
+
+Total cap = ₹5000
+
+---
+
+Table 2
+
+Dynamic Staff Payment Table
+
+Columns:
+
+Name
+
+Designation
+
+Account Number
+
+Bank
+
+IFSC
+
+Mobile
+
+Payment
+
+Validation:
+
+Account minimum 9 digits
+
+IFSC format validation
+
+Mobile exactly 10 digits
+
+---
+
+PDF:
+
+Portrait
+
+A4
+
+Print Perfect
+
+---
+
+Excel Export Required
+
+---
+
+MODULE 2
+
+STAFF ATTENDANCE
+
+This module is the most important.
+
+It must be completely redesigned professionally.
+
+---
+
+HEADER
+
+Top Center:
+
+आयुर्वेद विभाग राजस्थान सरकार
+
+Bold
+
+Below:
+
+कार्यालय राजकीय [Office Name]
+
+Office Name must automatically repeat inside signature area.
+
+---
+
+Meta Row
+
+Left:
+
+क्रमांक - उपस्थिति /
+
+Center:
+
+CODE No.
+
+Right:
+
+दिनांक
+
+All same size.
+
+Single row.
+
+Perfect alignment.
+
+---
+
+Main Title
+
+उपस्थिति पत्रक
+
+Bold
+
+Centered
+
+Large
+
+More spacing above and below.
+
+---
+
+PERIOD SELECTION
+
+User selects:
+
+From Date
+
+To Date
+
+Maximum:
+
+31 Days
+
+As soon as dates selected:
+
+Table auto generates.
+
+---
+
+MONTH SPLITTING LOGIC
+
+Example:
+
+11/04/2026 → 10/05/2026
+
+Header must become:
+
+APRIL 2026
+
+11 12 13 14 ... 30
+
+Then:
+
+MAY 2026
+
+1 2 3 ... 10
+
+Automatic.
+
+---
+
+TABLE STRUCTURE
+
+Columns:
+
+1. क्र.सं.
+
+2. कार्मिक का नाम मय पद
+
+3. Dynamic Day Columns
+
+4. CL During Current Period
+
+5. Previous Period CL
+
+6. Total CL
+
+---
+
+DAY COLUMNS
+
+Maximum 31
+
+Must fit in single A4 landscape page.
+
+---
+
+ATTENDANCE OPTIONS
+
+Default:
+
+उपस्थित
+
+Dropdown Options:
+
+उपस्थित
+
+Day Off
+
+CL
+
+Child Care Leave
+
+PL
+
+परिवर्तित अवकाश
+
+असाधारण अवकाश
+
+प्रसूति अवकाश
+
+पितृत्व अवकाश
+
+willful absence
+
+Onduty
+
+अवकाश पर
+
+कार्यमुक्त
+
+---
+
+IMPORTANT FIX
+
+Current PDFs show upside-down Hindi text.
+
+DO NOT use upside-down vertical writing.
+
+Instead:
+
+Rotate text exactly 90 degrees.
+
+Readable.
+
+Professional.
+
+Government print friendly.
+
+---
+
+IMPORTANT FIX
+
+Attendance cells are currently too narrow.
+
+Increase attendance cell height.
+
+Increase readability.
+
+Maintain A4 fit.
+
+---
+
+IMPORTANT FIX
+
+Hindi font rendering currently breaks.
+
+Create a dedicated Hindi PDF rendering strategy.
+
+Possible solutions:
+
+Noto Sans Devanagari embedding
+
+Font preload
+
+Canvas font override
+
+PDF font substitution
+
+Fallback hierarchy
+
+Document exact approach.
+
+---
+
+IMPORTANT FIX
+
+All lines must align correctly.
+
+No broken borders.
+
+No shifted rows.
+
+No overlapping cells.
+
+Everything perfectly centered.
+
+---
+
+TABLE REQUIREMENTS
+
+Column 4:
+
+Auto count CL.
+
+Column 5:
+
+Manual input.
+
+Maximum 15.
+
+Column 6:
+
+Auto sum.
+
+---
+
+ROW MANAGEMENT
+
+Add Row
+
+Delete Row
+
+Unlimited staff rows.
+
+---
+
+NOTE SECTION
+
+Large textarea.
+
+---
+
+CERTIFICATION
+
+Use exact text:
+
+प्रमाणित किया जाता है कि उपस्थिति पत्रक का मिलान उपस्थिति पंजिका से कर लिया गया है, साथ ही कोई भी कार्मिक बिना सक्षम स्तर से अवकाश स्वीकृत कराए उपस्थिति पत्रक में उल्लिखित अवधि के दौरान अनुपस्थित नहीं रहा है।
+
+Centered
+
+Bold
+
+---
+
+SIGNATURE
+
+Right aligned
+
+हस्ताक्षर प्रभारी
+
+Office name below.
+
+---
+
+PDF
+
+Landscape
+
+Single Page
+
+A4
+
+Print Perfect
+
+---
+
+PRINT
+
+Preview
+
+Print
+
+Save PDF
+
+Buttons hidden while printing.
+
+---
+
+MODULE 3
+
+YOGA INSTRUCTOR HONORARIUM
+
+This module already exists but must be refined.
+
+---
+
+HEADER
+
+आयुर्वेद विभाग राजस्थान सरकार
+
+Then
+
+Office Name
+
+Then
+
+Kramank
+
+Date
+
+Month
+
+---
+
+TABLE
+
+Column 1
+
+क्र.सं.
+
+---
+
+Column 2
+
+नाम
+
+---
+
+Column 3
+
+Gender
+
+पुरुष
+
+महिला
+
+---
+
+Column 4
+
+Selected Month Days
+
+AUTOMATIC
+
+Example:
+
+May = 31
+
+June = 30
+
+February = leap year aware
+
+No manual input.
+
+---
+
+Column 5
+
+जन सामान्य योग घंटे
+
+Validation:
+
+0 → Max Days Of Month
+
+Example:
+
+May:
+
+0-31
+
+June:
+
+0-30
+
+---
+
+Column 6
+
+IEC Program Hours
+
+Rules:
+
+Male:
+
+0-2 only
+
+Female:
+
+Blocked
+
+Disabled
+
+Greyed
+
+N/A
+
+---
+
+Column 7
+
+Auto Total
+
+Column 5 + Column 6
+
+Automatic
+
+---
+
+Column 8
+
+Heading:
+
+दर प्रति घंटा
+
+Value:
+
+₹250 Fixed
+
+Not editable
+
+---
+
+Column 9
+
+Payment
+
+Formula:
+
+Column 7 × 250
+
+Male Maximum:
+
+₹8000
+
+Female Maximum:
+
+₹5000
+
+If exceeded:
+
+Auto cap
+
+---
+
+TABLE FIXES
+
+Current implementation shows:
+
+Misaligned rows
+
+Broken borders
+
+Uneven vertical alignment
+
+Fix all.
+
+Perfect table grid.
+
+All content vertically centered.
+
+All content horizontally centered.
+
+No shifting.
+
+---
+
+CERTIFICATION TEXT
+
+Use exact text:
+
+प्रमाणित किया जाता है कि उपर्युक्त टेबल में उल्लेखित दिवसों में योग प्रशिक्षक द्वारा प्रतिदिन एक घंटे से अधिक कार्य संपादित किया गया एवं उनके कार्य से संतुष्ट हूँ। कॉलम संख्या 9 में अंकित राशि के भुगतान की अनुशंसा की जाती है।
+
+---
+
+SIGNATURE BLOCK
+
+Right aligned
+
+हस्ताक्षर प्रभारी अधिकारी
+
+Office Name below
+
+---
+
+PDF
+
+Portrait
+
+Professional Government Format
+
+---
+
+PDF ENGINE REQUIREMENTS
+
+Document a complete strategy.
+
+Include:
+
+Preview Mode
+
+Print Mode
+
+Export Mode
+
+Font Loading
+
+Canvas Rendering
+
+PDF Compression
+
+Image Quality
+
+Pagination
+
+Landscape Handling
+
+Portrait Handling
+
+Hindi Rendering
+
+Scaling
+
+A4 Fitting
+
+Border Preservation
+
+Print CSS
+
+---
+
+VALIDATION DOCUMENT
+
+Create exhaustive validation list.
+
+Field validation.
+
+Date validation.
+
+Attendance validation.
+
+Yoga validation.
+
+PLP validation.
+
+Export validation.
+
+Print validation.
+
+Edge cases.
+
+---
+
+UX REQUIREMENTS
+
+Home Screen
+
+Dashboard
+
+Cards
+
+Navigation
+
+Back Flow
+
+Form Flow
+
+PDF Flow
+
+Error Flow
+
+Success Flow
+
+---
+
+RESPONSIVE REQUIREMENTS
+
+Mobile
+
+Tablet
+
+Desktop
+
+Large Desktop
+
+Document Preview Scaling
+
+---
+
+STATE MANAGEMENT
+
+Document:
+
+Local Storage
+
+Draft Save
+
+Restore Draft
+
+History
+
+Report Snapshots
+
+Versioning
+
+---
+
+FUTURE SCALABILITY
+
+Architecture must support future modules:
+
+Leave Management
+
+Tour Program
+
+Medicine Stock
+
+Vehicle Logbook
+
+Office Orders
+
+Circular Generator
+
+PDF Letter Generator
+
+---
+
+AGENT HANDOFF
+
+Create an implementation-ready handoff.
+
+Another AI agent must be able to start development immediately without needing clarification.
+
+---
+
+OUTPUT FORMAT
+
+Generate:
+
+1. Executive Summary
+
+2. Product Vision
+
+3. User Personas
+
+4. Functional Requirements
+
+5. Non Functional Requirements
+
+6. UX Specification
+
+7. UI Specification
+
+8. Design System
+
+9. Information Architecture
+
+10. Module Specifications
+
+11. Validation Rules
+
+12. Data Models
+
+13. Component Tree
+
+14. Folder Structure
+
+15. State Management
+
+16. PDF Architecture
+
+17. Print Architecture
+
+18. Export Architecture
+
+19. Error Handling
+
+20. Edge Cases
+
+21. Security Considerations
+
+22. Testing Strategy
+
+23. Implementation Roadmap
+
+24. Development Phases
+
+25. Agent Handoff
+
+26. Acceptance Criteria
+
+27. Final Build Checklist
+
+Do not summarize.
+
+Do not shorten.
+
+Do not omit any requirement.
+
+Expand every section with implementation-level detail.

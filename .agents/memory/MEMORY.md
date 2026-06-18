@@ -1,0 +1,1 @@
+- [Soochna Sahayak Architecture](soochna-sahayak.md) — 100% client-side IIFE+CDN pattern; web-portal.js is static public asset, never processed by Vite.
