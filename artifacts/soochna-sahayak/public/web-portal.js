@@ -334,7 +334,7 @@
         var rashi = calcRashi(pct);
         return '<tr>' +
           '<td style="text-align:center;font-weight:700;color:#0a6e6e">' + (i+1) + '</td>' +
-          '<td>' + KARYA_NAMES[i] + '</td>' +
+          '<td class="karya-name">' + KARYA_NAMES[i] + '</td>' +
           '<td style="text-align:center">' + (r.lakshya || '—') + '</td>' +
           '<td style="text-align:center">' + (r.prapti || '—') + '</td>' +
           '<td style="text-align:center;background:#fef5e7;font-weight:700;color:#d97706">' + pct + '%</td>' +
@@ -569,7 +569,7 @@
 (function () {
   'use strict';
 
-  var ATT_OPTIONS = ['उपस्थित','Day Off','CL','Child Care Leave','PL','परिवर्तित अवकाश','असाधारण अवकाश','प्रसूति अवकाश','पितृत्व अवकाश','willful absence','Onduty','अवकाश पर','कार्यमुक्त'];
+  var ATT_OPTIONS = ['उपस्थित','Day Off','CL','Child Care Leave','PL','परिवर्तित अवकाश','असाधारण अवकाश','प्रसूति अवकाश','पितृत्व अवकाश','स्वेच्छा से अनुपस्थिति','On Duty','अवकाश पर','कार्यमुक्त'];
 
   var attState = {
     office: '', kramank: '', codeno: '', date: '', fromDate: '', toDate: '', note: '',
@@ -682,7 +682,10 @@
         '</td>' +
         cells +
         '<td style="text-align:center;font-weight:700;color:#0a6e6e">' + clCount + '</td>' +
-        '<td><input class="att4-dinp" type="number" min="0" max="15" value="' + prevCL + '" data-si="' + si + '" data-sf="prevCL"></td>' +
+        '<td style="text-align:center">' +
+          '<input class="att4-dinp" type="number" min="0" max="365" value="' + prevCL + '" data-si="' + si + '" data-sf="prevCL">' +
+          '<span class="att4-prevCL-pdf">' + prevCL + '</span>' +
+        '</td>' +
         '<td style="text-align:center;font-weight:700">' + (clCount + prevCL) + '</td>' +
         '<td class="att4-td-del no-print"><button class="rm-btn" data-att-rm="' + si + '"' + (attState.staff.length <= 1 ? ' disabled' : '') + '>✕</button></td>' +
         '</tr>';
@@ -699,8 +702,8 @@
     if (val === 'उपस्थित') return 'att-c-u';
     if (val === 'Day Off') return 'att-c-off';
     if (val === 'CL' || val === 'Child Care Leave') return 'att-c-cl';
-    if (val === 'Onduty') return 'att-c-od';
-    if (val === 'willful absence' || val === 'असाधारण अवकाश') return 'att-c-ab';
+    if (val === 'On Duty') return 'att-c-od';
+    if (val === 'स्वेच्छा से अनुपस्थिति' || val === 'असाधारण अवकाश') return 'att-c-ab';
     return 'att-c-lv';
   }
 
@@ -774,34 +777,50 @@
     var origTransform = docPage ? docPage.style.transform : '';
     if (docPage) { docPage.style.transform = 'none'; docPage.style.marginBottom = '0'; }
 
+    // Remove overflow clip so the full table width is captured without clipping
+    var tableWrap = docPage ? docPage.querySelector('.att4-table-wrap') : null;
+    var origOverflow = tableWrap ? tableWrap.style.overflowX : '';
+    if (tableWrap) tableWrap.style.overflowX = 'visible';
+
+    function restoreState(allEls) {
+      docEl.classList.remove('att4-pdf-mode');
+      if (docPage) { docPage.style.transform = origTransform; docPage.style.marginBottom = ''; }
+      if (tableWrap) tableWrap.style.overflowX = origOverflow;
+      if (allEls) allEls.forEach(function (el) { el.style.fontFamily = ''; });
+    }
+
     document.fonts.ready.then(function () {
       setTimeout(function () {
-        // Force Noto fonts on all children
         var allEls = docPage ? docPage.querySelectorAll('*') : [];
         allEls.forEach(function (el) {
           el.style.fontFamily = "'Noto Sans Devanagari', 'Noto Serif Devanagari', sans-serif";
         });
 
         var jsPDF = window.jspdf.jsPDF;
+        // Capture full content height — no windowHeight limit to prevent bottom cut-off
+        var contentH = docPage ? Math.max(docPage.scrollHeight, 1) : 794;
         window.html2canvas(docPage || docEl, {
           scale: 2.5,
           useCORS: true,
           letterRendering: true,
           scrollY: 0,
           windowWidth: 1122,
-          windowHeight: 794,
+          windowHeight: contentH,
           logging: false,
           backgroundColor: '#ffffff'
         }).then(function (canvas) {
-          docEl.classList.remove('att4-pdf-mode');
-          if (docPage) { docPage.style.transform = origTransform; docPage.style.marginBottom = ''; }
-          allEls.forEach(function (el) { el.style.fontFamily = ''; });
+          restoreState(allEls);
 
           var imgData = canvas.toDataURL('image/jpeg', 0.97);
           var pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-          var pdfW = pdf.internal.pageSize.getWidth();
-          var pdfH = pdf.internal.pageSize.getHeight();
-          pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH);
+          var pdfW = pdf.internal.pageSize.getWidth();   // 297mm
+          var pdfH = pdf.internal.pageSize.getHeight();  // 210mm
+          // Maintain aspect ratio — fit within A4, centred, no distortion
+          var aspect = canvas.width / canvas.height;
+          var imgW = pdfW, imgH = pdfW / aspect;
+          if (imgH > pdfH) { imgH = pdfH; imgW = pdfH * aspect; }
+          var x = (pdfW - imgW) / 2, y = (pdfH - imgH) / 2;
+          pdf.addImage(imgData, 'JPEG', x, y, imgW, imgH);
           var fname = 'Attendance_' + office.replace(/\s/g,'_') + '.pdf';
           pdf.save(fname);
 
@@ -810,9 +829,7 @@
           window._saveReportToHistory({ id: Date.now().toString(), type: 'att', title: 'उपस्थिति पत्रक', subtitle: attState.office, period: (attState.fromDate || '') + (attState.toDate ? ' → ' + attState.toDate : ''), generatedAt: new Date().toISOString(), snapshot: JSON.stringify(attState) });
           window.showToast('✅ उपस्थिति PDF सफलतापूर्वक सहेजी गई');
         }).catch(function () {
-          docEl.classList.remove('att4-pdf-mode');
-          if (docPage) { docPage.style.transform = origTransform; docPage.style.marginBottom = ''; }
-          allEls.forEach(function (el) { el.style.fontFamily = ''; });
+          restoreState(allEls);
           if (ov) ov.classList.remove('active');
           window.soundFX.error();
           window.showToast('❌ PDF निर्यात विफल');
@@ -924,10 +941,20 @@
       var idx = parseInt(rmBtn.dataset.attRm);
       if (attState.staff.length > 1) {
         attState.staff.splice(idx, 1);
-        // Clean attendance keys for removed staff
+        // Re-index attendance: decrement keys above deleted index (don't delete them!)
+        var newAtt = {};
         Object.keys(attState.attendance).forEach(function (key) {
-          if (key.startsWith(idx + '_') || parseInt(key.split('_')[0]) > idx) delete attState.attendance[key];
+          var parts = key.split('_');
+          var ki = parseInt(parts[0]);
+          var dateStr = parts.slice(1).join('_');
+          if (ki === idx) return; // skip deleted staff
+          if (ki > idx) {
+            newAtt[(ki - 1) + '_' + dateStr] = attState.attendance[key]; // shift down
+          } else {
+            newAtt[key] = attState.attendance[key]; // keep unchanged
+          }
         });
+        attState.attendance = newAtt;
         renderAttTable(); saveAttDraft();
       }
       return;
@@ -1084,6 +1111,9 @@
     var errors = [];
     if (!yogState.centerName.trim()) errors.push('केंद्र का नाम आवश्यक है');
     if (!yogState.date) errors.push('दिनांक आवश्यक है');
+    yogState.rows.forEach(function (r, i) {
+      if (!r.naam.trim()) errors.push('प्रशिक्षक ' + (i+1) + ': नाम आवश्यक है');
+    });
     var eb = document.getElementById('yog-err-box');
     if (eb) {
       if (errors.length) { eb.style.display='block'; eb.innerHTML = errors.map(function(e){return '<div>⚠️ '+e+'</div>';}).join(''); window.soundFX.error(); return; }

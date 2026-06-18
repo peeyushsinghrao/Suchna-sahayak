@@ -296,6 +296,13 @@
 .att4-pdf-mode .att4-sel { display: none !important; }
 .att4-pdf-mode .att4-vspan { pointer-events: none; }
 
+/* Previous-CL: show input in edit mode, plain text in PDF mode */
+.att4-prevCL-pdf { display: none; font-size: 8pt; font-weight: 700; }
+.att4-pdf-mode .att4-dinp { display: none !important; }
+.att4-pdf-mode .att4-prevCL-pdf { display: block; }
+/* Remove overflow clipping so full table width is captured */
+.att4-pdf-mode .att4-table-wrap { overflow-x: visible !important; }
+
 .att4-name-print { display: none; align-items: center; font-size: 8pt; }
 .att4-pspan  { display: none; font-size: 8pt; }
 .att4-ninp   { font-size: 8pt; border: 1px solid #ddd; background: #fafafa; border-radius: 2px; width: 100%; padding: 1px 2px; }

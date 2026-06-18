@@ -521,7 +521,7 @@ export default function App() {
             <div className="att4-period-row" id="att-doc-period">उपस्थिति अवधि: — से — तक</div>
 
             {/* Table */}
-            <div style={{overflowX:"auto"}}>
+            <div className="att4-table-wrap" style={{overflowX:"auto"}}>
               <table className="att4-table" id="att-main-table">
                 <thead id="att-thead"></thead>
                 <tbody id="att-tbody"></tbody>
