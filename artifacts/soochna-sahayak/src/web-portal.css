@@ -292,15 +292,19 @@
 .att-c-ab  { background: #ffebee; color: #b71c1c; }
 .att-c-lv  { background: #f3e5f5; color: #6a1b9a; }
 
-/* PDF / print mode — hide select, keep span */
-.att4-pdf-mode .att4-sel { display: none !important; }
-.att4-pdf-mode .att4-vspan { pointer-events: none; }
+/* PDF / print mode — hide interactive widgets, show plain-text equivalents */
+.att4-pdf-mode .att4-sel      { display: none !important; }  /* attendance select → span shows */
+.att4-pdf-mode .att4-vspan    { pointer-events: none; }
+.att4-pdf-mode .att4-ninp     { display: none !important; }  /* name input → name-print shows */
+.att4-pdf-mode .att4-name-print { display: flex !important; align-items: center; font-size: 8pt; font-weight: 600; }
+.att4-pdf-mode .att4-dinp     { display: none !important; }  /* prevCL input → prevCL-pdf shows */
+.att4-pdf-mode .att4-prevCL-pdf { display: block !important; }
+.att4-pdf-mode .att4-td-del   { display: none !important; }  /* ✕ delete column hidden */
 
-/* Previous-CL: show input in edit mode, plain text in PDF mode */
+/* Previous-CL plain-text span (hidden in edit mode) */
 .att4-prevCL-pdf { display: none; font-size: 8pt; font-weight: 700; }
-.att4-pdf-mode .att4-dinp { display: none !important; }
-.att4-pdf-mode .att4-prevCL-pdf { display: block; }
-/* Remove overflow clipping so full table width is captured */
+
+/* Remove overflow clipping so full table width is captured by html2canvas */
 .att4-pdf-mode .att4-table-wrap { overflow-x: visible !important; }
 
 .att4-name-print { display: none; align-items: center; font-size: 8pt; }
