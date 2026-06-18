@@ -95,7 +95,7 @@
 
 /* Table utilities */
 .sno       { background: #f0fafa; font-weight: 700; color: #0a6e6e; width: 40px; text-align: center; }
-.karya-name { text-align: left; padding: 8px 12px; font-size: .8125rem; font-weight: 500; }
+.karya-name { text-align: left; padding: 8px 12px; font-size: .8125rem; font-weight: 500; word-break: break-word; overflow-wrap: break-word; min-width: 200px; }
 .pct-cell  { background: #fef5e7; font-weight: 700; color: #d97706; }
 .pct-over  { background: #dcfce7; color: #16a34a; }
 .rashi-cell { font-weight: 700; color: #0a6e6e; }
@@ -259,17 +259,22 @@
 .att4-sig-name  { font-size: 7pt; color: #555; margin-top: 2px; }
 
 /* Attendance day cell — narrow vertical overlay pattern */
+/* Cell width: just enough for one rotated text column (~22px).
+   Cell height: sized for the longest option "Child Care Leave" / "परिवर्तित अवकाश"
+   (16 chars × ~8.5px/char at 7pt ≈ 136px). Use 148px so every option fits with room. */
 .att4-day-cell { width: 22px; padding: 1px; text-align: center; vertical-align: middle; }
-.att4-cell-wrap { position: relative; width: 20px; height: 64px; margin: 0 auto; }
+.att4-cell-wrap { position: relative; width: 20px; height: 148px; margin: 0 auto; }
 
-/* Visible vertical abbreviation */
+/* Visible vertical full text */
 .att4-vspan {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
   writing-mode: vertical-rl; transform: rotate(180deg);
-  font-size: 6pt; font-weight: 700; letter-spacing: .01em;
+  font-size: 7pt; font-weight: 600; letter-spacing: .01em;
+  white-space: nowrap;
   border-radius: 3px; pointer-events: none;
   border: 1px solid rgba(0,0,0,.13);
+  overflow: hidden;
 }
 /* Transparent select overlaid on span to capture clicks */
 .att4-sel {
