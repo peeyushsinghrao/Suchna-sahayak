@@ -258,16 +258,39 @@
 .att4-sig-label { font-size: 7.5pt; font-weight: 600; }
 .att4-sig-name  { font-size: 7pt; color: #555; margin-top: 2px; }
 
-/* Attendance cell select */
-.att4-sel {
-  width: 100%;
-  font-size: 7pt;
-  padding: 1px 2px;
-  border: 1px solid #ddd;
-  background: #fff;
-  border-radius: 2px;
+/* Attendance day cell — narrow vertical overlay pattern */
+.att4-day-cell { width: 22px; padding: 1px; text-align: center; vertical-align: middle; }
+.att4-cell-wrap { position: relative; width: 20px; height: 64px; margin: 0 auto; }
+
+/* Visible vertical abbreviation */
+.att4-vspan {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 6pt; font-weight: 700; letter-spacing: .01em;
+  border-radius: 3px; pointer-events: none;
+  border: 1px solid rgba(0,0,0,.13);
 }
-.att4-vspan { display: none; font-size: 7pt; align-items: center; justify-content: center; }
+/* Transparent select overlaid on span to capture clicks */
+.att4-sel {
+  position: absolute; inset: 0;
+  opacity: 0; width: 100%; height: 100%;
+  cursor: pointer; z-index: 2;
+  font-size: 7pt; border: none; background: transparent;
+}
+
+/* Attendance colour coding */
+.att-c-u   { background: #e8f5e9; color: #1a5c38; }
+.att-c-off { background: #f1f1f1; color: #666; }
+.att-c-cl  { background: #fff3e0; color: #d84315; }
+.att-c-od  { background: #e3f2fd; color: #1565c0; }
+.att-c-ab  { background: #ffebee; color: #b71c1c; }
+.att-c-lv  { background: #f3e5f5; color: #6a1b9a; }
+
+/* PDF / print mode — hide select, keep span */
+.att4-pdf-mode .att4-sel { display: none !important; }
+.att4-pdf-mode .att4-vspan { pointer-events: none; }
+
 .att4-name-print { display: none; align-items: center; font-size: 8pt; }
 .att4-pspan  { display: none; font-size: 8pt; }
 .att4-ninp   { font-size: 8pt; border: 1px solid #ddd; background: #fafafa; border-radius: 2px; width: 100%; padding: 1px 2px; }

@@ -665,9 +665,12 @@
         if (val === 'CL') clCount++;
         var opts = ATT_OPTIONS.map(function (o) { return '<option value="' + o + '"' + (val === o ? ' selected' : '') + '>' + o + '</option>'; }).join('');
         var abbr = getAbbr(val);
-        return '<td>' +
-          '<select class="att4-sel" data-key="' + key + '">' + opts + '</select>' +
-          '<span class="att4-vspan" data-key="' + key + '">' + abbr + '</span>' +
+        var cc = getAttColorClass(val);
+        return '<td class="att4-day-cell">' +
+          '<div class="att4-cell-wrap">' +
+            '<span class="att4-vspan ' + cc + '">' + abbr + '</span>' +
+            '<select class="att4-sel" data-key="' + key + '">' + opts + '</select>' +
+          '</div>' +
           '</td>';
       }).join('');
       var prevCL = parseInt(s.prevCL) || 0;
@@ -691,6 +694,15 @@
   function getAbbr(val) {
     var abbrs = { 'उपस्थित':'उ', 'Day Off':'OFF', 'CL':'CL', 'Child Care Leave':'CCL', 'PL':'PL', 'परिवर्तित अवकाश':'P.A.', 'असाधारण अवकाश':'A.A.', 'प्रसूति अवकाश':'M.L.', 'पितृत्व अवकाश':'P.L.', 'willful absence':'W.A.', 'Onduty':'OD', 'अवकाश पर':'अव.', 'कार्यमुक्त':'K.M.' };
     return abbrs[val] || val.charAt(0);
+  }
+
+  function getAttColorClass(val) {
+    if (val === 'उपस्थित') return 'att-c-u';
+    if (val === 'Day Off') return 'att-c-off';
+    if (val === 'CL' || val === 'Child Care Leave') return 'att-c-cl';
+    if (val === 'Onduty') return 'att-c-od';
+    if (val === 'willful absence' || val === 'असाधारण अवकाश') return 'att-c-ab';
+    return 'att-c-lv';
   }
 
   function updateDocMeta() {
