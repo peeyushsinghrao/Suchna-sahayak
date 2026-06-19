@@ -1,1 +1,2 @@
 - [Soochna Sahayak Architecture](soochna-sahayak.md) — 100% client-side IIFE+CDN pattern; web-portal.js is static public asset, never processed by Vite.
+- [Attendance PDF Export Patterns](att-pdf-export-patterns.md) — CSS checklist + capture sequence for html2canvas PDF; CL header height, deletion re-indexing rule.

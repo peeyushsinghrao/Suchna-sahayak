@@ -791,48 +791,54 @@
 
     document.fonts.ready.then(function () {
       setTimeout(function () {
+        // Force Noto fonts FIRST, then wait for reflow before measuring height
         var allEls = docPage ? docPage.querySelectorAll('*') : [];
         allEls.forEach(function (el) {
           el.style.fontFamily = "'Noto Sans Devanagari', 'Noto Serif Devanagari', sans-serif";
         });
 
-        var jsPDF = window.jspdf.jsPDF;
-        // Capture full content height — no windowHeight limit to prevent bottom cut-off
-        var contentH = docPage ? Math.max(docPage.scrollHeight, 1) : 794;
-        window.html2canvas(docPage || docEl, {
-          scale: 2.5,
-          useCORS: true,
-          letterRendering: true,
-          scrollY: 0,
-          windowWidth: 1122,
-          windowHeight: contentH,
-          logging: false,
-          backgroundColor: '#ffffff'
-        }).then(function (canvas) {
-          restoreState(allEls);
+        // Two rAF frames ensure browser has reflowed with Noto fonts before measuring
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            var jsPDF = window.jspdf.jsPDF;
+            // Read scrollHeight AFTER font reflow — captures any expansion from Devanagari
+            var contentH = docPage ? Math.max(docPage.scrollHeight, 1) : 794;
+            window.html2canvas(docPage || docEl, {
+              scale: 2.5,
+              useCORS: true,
+              letterRendering: true,
+              scrollY: 0,
+              windowWidth: 1122,
+              windowHeight: contentH,
+              logging: false,
+              backgroundColor: '#ffffff'
+            }).then(function (canvas) {
+              restoreState(allEls);
 
-          var imgData = canvas.toDataURL('image/jpeg', 0.97);
-          var pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-          var pdfW = pdf.internal.pageSize.getWidth();   // 297mm
-          var pdfH = pdf.internal.pageSize.getHeight();  // 210mm
-          // Maintain aspect ratio — fit within A4, centred, no distortion
-          var aspect = canvas.width / canvas.height;
-          var imgW = pdfW, imgH = pdfW / aspect;
-          if (imgH > pdfH) { imgH = pdfH; imgW = pdfH * aspect; }
-          var x = (pdfW - imgW) / 2, y = (pdfH - imgH) / 2;
-          pdf.addImage(imgData, 'JPEG', x, y, imgW, imgH);
-          var fname = 'Attendance_' + office.replace(/\s/g,'_') + '.pdf';
-          pdf.save(fname);
+              var imgData = canvas.toDataURL('image/jpeg', 0.97);
+              var pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+              var pdfW = pdf.internal.pageSize.getWidth();   // 297mm
+              var pdfH = pdf.internal.pageSize.getHeight();  // 210mm
+              // Maintain aspect ratio — fit within A4, centred, no distortion
+              var aspect = canvas.width / canvas.height;
+              var imgW = pdfW, imgH = pdfW / aspect;
+              if (imgH > pdfH) { imgH = pdfH; imgW = pdfH * aspect; }
+              var x = (pdfW - imgW) / 2, y = (pdfH - imgH) / 2;
+              pdf.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+              var fname = 'Attendance_' + office.replace(/\s/g,'_') + '.pdf';
+              pdf.save(fname);
 
-          if (ov) ov.classList.remove('active');
-          window.soundFX.success();
-          window._saveReportToHistory({ id: Date.now().toString(), type: 'att', title: 'उपस्थिति पत्रक', subtitle: attState.office, period: (attState.fromDate || '') + (attState.toDate ? ' → ' + attState.toDate : ''), generatedAt: new Date().toISOString(), snapshot: JSON.stringify(attState) });
-          window.showToast('✅ उपस्थिति PDF सफलतापूर्वक सहेजी गई');
-        }).catch(function () {
-          restoreState(allEls);
-          if (ov) ov.classList.remove('active');
-          window.soundFX.error();
-          window.showToast('❌ PDF निर्यात विफल');
+              if (ov) ov.classList.remove('active');
+              window.soundFX.success();
+              window._saveReportToHistory({ id: Date.now().toString(), type: 'att', title: 'उपस्थिति पत्रक', subtitle: attState.office, period: (attState.fromDate || '') + (attState.toDate ? ' → ' + attState.toDate : ''), generatedAt: new Date().toISOString(), snapshot: JSON.stringify(attState) });
+              window.showToast('✅ उपस्थिति PDF सफलतापूर्वक सहेजी गई');
+            }).catch(function () {
+              restoreState(allEls);
+              if (ov) ov.classList.remove('active');
+              window.soundFX.error();
+              window.showToast('❌ PDF निर्यात विफल');
+            });
+          });
         });
       }, 1500);
     });

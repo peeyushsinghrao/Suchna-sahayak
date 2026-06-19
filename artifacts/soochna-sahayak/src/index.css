@@ -881,7 +881,7 @@ select.field-input { cursor: pointer; }
 .att4-th-no   { width: 22px; }
 .att4-th-name { width: 110px; }
 .att4-th-day  { width: 22px; min-width: 21px; max-width: 23px; }
-.att4-th-sum  { width: 42px; min-width: 38px; height: 90px; }
+.att4-th-sum  { width: 42px; min-width: 38px; height: 140px; }
 
 /* Day header vertical text — readable rotation */
 .att4-day-head { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 6.5pt; }
