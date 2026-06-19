@@ -265,24 +265,28 @@
 .att4-day-cell { width: 22px; padding: 1px; text-align: center; vertical-align: middle; }
 .att4-cell-wrap { position: relative; width: 20px; height: 148px; margin: 0 auto; }
 
-/* Visible vertical full text — flex container centers the inner rotated text */
+/* Attendance cell colour badge — fills the cell absolutely */
 .att4-vspan {
   position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
   border-radius: 3px; pointer-events: none;
   border: 1px solid rgba(0,0,0,.13);
-  overflow: hidden;
 }
-/* rotate(-90deg) on inline-block: reliable in browser + html2canvas, no writing-mode needed.
-   Rotation is around the element's own center, so flex centering stays correct. */
+/* Inner text: explicitly sized as the SWAPPED cell dimensions (148×20) then rotated.
+   Cell is 20×148. After rotate(-90deg) a 148×20 block fills it exactly.
+   left = (20-148)/2 = -64px  |  top = (148-20)/2 = 64px
+   No writing-mode — rotate() on abs-positioned elements is captured correctly by html2canvas. */
 .att4-vtext {
-  display: inline-block;
+  position: absolute;
+  width: 148px; height: 20px;
+  left: -64px; top: 64px;
   transform: rotate(-90deg);
-  white-space: nowrap;
+  transform-origin: center center;
   font-size: 7pt; font-weight: 600; letter-spacing: .01em;
-  max-width: 144px;
+  white-space: nowrap;
+  text-align: center;
+  line-height: 20px;
   overflow: hidden;
-  text-overflow: clip;
 }
 /* Transparent select overlaid on span to capture clicks */
 .att4-sel {
