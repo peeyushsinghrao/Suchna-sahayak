@@ -668,7 +668,7 @@
         var cc = getAttColorClass(val);
         return '<td class="att4-day-cell">' +
           '<div class="att4-cell-wrap">' +
-            '<span class="att4-vspan ' + cc + '">' + abbr + '</span>' +
+            '<span class="att4-vspan ' + cc + '"><span class="att4-vtext">' + abbr + '</span></span>' +
             '<select class="att4-sel" data-key="' + key + '">' + opts + '</select>' +
           '</div>' +
           '</td>';
