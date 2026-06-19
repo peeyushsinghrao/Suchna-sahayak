@@ -5,7 +5,7 @@
 /* PLP + Yoga document page */
 .doc-page {
   width: 794px;
-  min-height: 1100px;
+  min-height: auto;
   background: #fff;
   border: 2px solid #000;
   border-radius: 2px;

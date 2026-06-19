@@ -512,6 +512,7 @@
     if (!state.ahwcName.trim()) errors.push('AHWC का नाम आवश्यक है');
     if (!state.jila.trim()) errors.push('जिला आवश्यक है');
     state.karmachari.forEach(function (k, i) {
+      if (!k.pad || !k.pad.trim()) errors.push('कर्मचारी ' + (i+1) + ': पद आवश्यक है');
       if (k.ifsc && !validIfsc(k.ifsc)) errors.push('कर्मचारी ' + (i+1) + ': IFSC अमान्य (जैसे: SBIN0001234)');
       if (k.mobile && !validMob(k.mobile)) errors.push('कर्मचारी ' + (i+1) + ': मोबाइल 10 अंक होना चाहिए');
       if (k.bank_khataa && !validAcc(k.bank_khataa)) errors.push('कर्मचारी ' + (i+1) + ': बैंक खाता कम से कम 9 अंक होना चाहिए');
@@ -521,35 +522,52 @@
       if (errors.length) { eb.style.display = 'block'; eb.innerHTML = errors.map(function (e) { return '<div>⚠️ ' + e + '</div>'; }).join(''); window.soundFX.error(); return; }
       eb.style.display = 'none'; eb.innerHTML = '';
     }
-    if (!window.html2pdf) { window.showToast('⏳ PDF लाइब्रेरी लोड हो रही है...'); return; }
+    if (!window.html2canvas || !window.jspdf) { window.showToast('⏳ PDF लाइब्रेरी लोड हो रही है...'); return; }
     var ov = document.getElementById('overlay'); if (ov) ov.classList.add('active');
-    var el = document.getElementById('doc-page');
     var pw = document.getElementById('plp-preview-wrap');
     var wasHidden = pw && pw.style.display !== 'block';
+    renderDoc();
     if (pw) pw.style.display = 'block';
-    setTimeout(function () {
-      window.html2pdf().set({
-        margin: [5, 5, 5, 5],
-        filename: 'PLP_' + state.ahwcName.replace(/\s/g,'_') + '_' + state.maah + '_' + state.varsh + '.pdf',
-        image: { type: 'jpeg', quality: 0.97 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, windowWidth: 794, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all'] }
-      }).from(el).save().then(function () {
-        if (ov) ov.classList.remove('active');
-        if (wasHidden && pw) pw.style.display = 'none';
-        window.soundFX.success();
-        var btn = document.getElementById('btn-pdf');
-        if (btn) { btn.classList.add('success-pulse'); setTimeout(function () { btn.classList.remove('success-pulse'); }, 600); }
-        window._saveReportToHistory({ id: Date.now().toString(), type: 'plp', title: 'PLP रिपोर्ट', subtitle: state.ahwcName, period: state.maah + ' ' + state.varsh, generatedAt: new Date().toISOString(), snapshot: JSON.stringify(state) });
-        window._pdfDownloaded.plp = true;
-        window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
-      }).catch(function () {
-        if (ov) ov.classList.remove('active');
-        if (wasHidden && pw) pw.style.display = 'none';
-        window.soundFX.error(); window.showToast('❌ PDF निर्यात विफल। पुनः प्रयास करें।');
-      });
-    }, 300);
+    var el = document.getElementById('doc-page');
+    document.fonts.ready.then(function () {
+      setTimeout(function () {
+        var allEls = el ? el.querySelectorAll('*') : [];
+        allEls.forEach(function (e) { e.style.fontFamily = "'Noto Serif Devanagari', 'Noto Sans Devanagari', serif"; });
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            var jsPDF = window.jspdf.jsPDF;
+            window.html2canvas(el, {
+              scale: 2, useCORS: true, letterRendering: true, scrollY: 0,
+              windowWidth: 794, logging: false, backgroundColor: '#ffffff'
+            }).then(function (canvas) {
+              allEls.forEach(function (e) { e.style.fontFamily = ''; });
+              if (wasHidden && pw) pw.style.display = 'none';
+              var imgData = canvas.toDataURL('image/jpeg', 0.97);
+              var pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+              var pdfW = pdf.internal.pageSize.getWidth();
+              var pdfH = pdf.internal.pageSize.getHeight();
+              var aspect = canvas.width / canvas.height;
+              var imgW = pdfW - 10, imgH = (pdfW - 10) / aspect;
+              if (imgH > pdfH - 10) { imgH = pdfH - 10; imgW = imgH * aspect; }
+              pdf.addImage(imgData, 'JPEG', (pdfW - imgW) / 2, 5, imgW, imgH);
+              pdf.save('PLP_' + state.ahwcName.replace(/\s/g,'_') + '_' + state.maah + '_' + state.varsh + '.pdf');
+              if (ov) ov.classList.remove('active');
+              window.soundFX.success();
+              var btn = document.getElementById('btn-pdf');
+              if (btn) { btn.classList.add('success-pulse'); setTimeout(function () { btn.classList.remove('success-pulse'); }, 600); }
+              window._saveReportToHistory({ id: Date.now().toString(), type: 'plp', title: 'PLP रिपोर्ट', subtitle: state.ahwcName, period: state.maah + ' ' + state.varsh, generatedAt: new Date().toISOString(), snapshot: JSON.stringify(state) });
+              window._pdfDownloaded.plp = true;
+              window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
+            }).catch(function () {
+              allEls.forEach(function (e) { e.style.fontFamily = ''; });
+              if (wasHidden && pw) pw.style.display = 'none';
+              if (ov) ov.classList.remove('active');
+              window.soundFX.error(); window.showToast('❌ PDF निर्यात विफल। पुनः प्रयास करें।');
+            });
+          });
+        });
+      }, 500);
+    });
   }
 
   /* ---- Excel Export ---- */
@@ -1207,36 +1225,53 @@
       if (errors.length) { eb.style.display='block'; eb.innerHTML = errors.map(function(e){return '<div>⚠️ '+e+'</div>';}).join(''); window.soundFX.error(); return; }
       eb.style.display='none'; eb.innerHTML='';
     }
-    if (!window.html2pdf) { window.showToast('⏳ PDF लाइब्रेरी लोड हो रही है...'); return; }
+    if (!window.html2canvas || !window.jspdf) { window.showToast('⏳ PDF लाइब्रेरी लोड हो रही है...'); return; }
     var ov = document.getElementById('overlay'); if(ov) ov.classList.add('active');
     var pw = document.getElementById('yog-preview-wrap');
     var wasHidden = pw && pw.style.display !== 'block';
+    renderYogDoc();
     if (pw) pw.style.display = 'block';
     var el = document.getElementById('yog-doc-page');
-    setTimeout(function () {
-      var dec = decodeMonth(yogState.monthEnc);
-      window.html2pdf().set({
-        margin: [5,5,5,5],
-        filename: 'Yoga_' + yogState.centerName.replace(/\s/g,'_') + '_' + MONTHS[dec.monthIdx] + '_' + dec.year + '.pdf',
-        image: { type:'jpeg', quality:0.97 },
-        html2canvas: { scale:2, useCORS:true, letterRendering:true, scrollY:0, windowWidth:794, logging:false },
-        jsPDF: { unit:'mm', format:'a4', orientation:'portrait' },
-        pagebreak: { mode:['avoid-all'] }
-      }).from(el).save().then(function () {
-        if (ov) ov.classList.remove('active');
-        if (wasHidden && pw) pw.style.display='none';
-        window.soundFX.success();
-        var btn = document.getElementById('yog-btn-pdf');
-        if (btn) { btn.classList.add('success-pulse'); setTimeout(function(){btn.classList.remove('success-pulse');},600); }
-        window._saveReportToHistory({ id:Date.now().toString(), type:'yog', title:'योग प्रशिक्षक रिपोर्ट', subtitle:yogState.centerName, period:MONTHS[dec.monthIdx]+' '+dec.year, generatedAt:new Date().toISOString(), snapshot:JSON.stringify(yogState) });
-        window._pdfDownloaded.yog = true;
-        window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
-      }).catch(function () {
-        if (ov) ov.classList.remove('active');
-        if (wasHidden && pw) pw.style.display='none';
-        window.soundFX.error(); window.showToast('❌ PDF निर्यात विफल');
-      });
-    }, 300);
+    document.fonts.ready.then(function () {
+      setTimeout(function () {
+        var dec = decodeMonth(yogState.monthEnc);
+        var allEls = el ? el.querySelectorAll('*') : [];
+        allEls.forEach(function (e) { e.style.fontFamily = "'Noto Serif Devanagari', 'Noto Sans Devanagari', serif"; });
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            var jsPDF = window.jspdf.jsPDF;
+            window.html2canvas(el, {
+              scale: 2, useCORS: true, letterRendering: true, scrollY: 0,
+              windowWidth: 794, logging: false, backgroundColor: '#ffffff'
+            }).then(function (canvas) {
+              allEls.forEach(function (e) { e.style.fontFamily = ''; });
+              if (wasHidden && pw) pw.style.display='none';
+              var imgData = canvas.toDataURL('image/jpeg', 0.97);
+              var pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+              var pdfW = pdf.internal.pageSize.getWidth();
+              var pdfH = pdf.internal.pageSize.getHeight();
+              var aspect = canvas.width / canvas.height;
+              var imgW = pdfW - 10, imgH = (pdfW - 10) / aspect;
+              if (imgH > pdfH - 10) { imgH = pdfH - 10; imgW = imgH * aspect; }
+              pdf.addImage(imgData, 'JPEG', (pdfW - imgW) / 2, 5, imgW, imgH);
+              pdf.save('Yoga_' + yogState.centerName.replace(/\s/g,'_') + '_' + MONTHS[dec.monthIdx] + '_' + dec.year + '.pdf');
+              if (ov) ov.classList.remove('active');
+              window.soundFX.success();
+              var btn = document.getElementById('yog-btn-pdf');
+              if (btn) { btn.classList.add('success-pulse'); setTimeout(function(){btn.classList.remove('success-pulse');},600); }
+              window._saveReportToHistory({ id:Date.now().toString(), type:'yog', title:'योग प्रशिक्षक रिपोर्ट', subtitle:yogState.centerName, period:MONTHS[dec.monthIdx]+' '+dec.year, generatedAt:new Date().toISOString(), snapshot:JSON.stringify(yogState) });
+              window._pdfDownloaded.yog = true;
+              window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
+            }).catch(function () {
+              allEls.forEach(function (e) { e.style.fontFamily = ''; });
+              if (wasHidden && pw) pw.style.display='none';
+              if (ov) ov.classList.remove('active');
+              window.soundFX.error(); window.showToast('❌ PDF निर्यात विफल');
+            });
+          });
+        });
+      }, 500);
+    });
   }
 
   /* ---- Excel Export ---- */
