@@ -20,6 +20,37 @@
     };
   };
 
+  window._withFocusRestore = function (fn) {
+    var el = document.activeElement;
+    var sel = null, selStart = null, selEnd = null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+      selStart = el.selectionStart;
+      selEnd   = el.selectionEnd;
+      if (el.id) {
+        sel = '#' + el.id;
+      } else {
+        var ds = el.dataset, parts = [];
+        if (ds.row   !== undefined) parts.push('[data-row="'   + ds.row   + '"]');
+        if (ds.field !== undefined) parts.push('[data-field="' + ds.field + '"]');
+        if (ds.k     !== undefined) parts.push('[data-k="'     + ds.k     + '"]');
+        if (ds.kf    !== undefined) parts.push('[data-kf="'    + ds.kf    + '"]');
+        if (ds.yi    !== undefined) parts.push('[data-yi="'    + ds.yi    + '"]');
+        if (ds.yf    !== undefined) parts.push('[data-yf="'    + ds.yf    + '"]');
+        if (ds.si    !== undefined) parts.push('[data-si="'    + ds.si    + '"]');
+        if (ds.sf    !== undefined) parts.push('[data-sf="'    + ds.sf    + '"]');
+        if (parts.length) sel = parts.join('');
+      }
+    }
+    fn();
+    if (sel) {
+      var target = document.querySelector(sel);
+      if (target) {
+        target.focus();
+        try { if (selStart !== null) target.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    }
+  };
+
   /* -------- SOUND SYSTEM -------- */
   var _soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
   var _audioCtx = null;
@@ -426,7 +457,7 @@
     var row = tgt.dataset.row, field = tgt.dataset.field;
     if (row !== undefined && (field === 'lakshya' || field === 'prapti')) {
       state.rows[parseInt(row)][field] = tgt.value;
-      renderT1(); renderDoc(); saveDraft(); return;
+      window._withFocusRestore(function () { renderT1(); renderDoc(); }); saveDraft(); return;
     }
     var k = tgt.dataset.k, kf = tgt.dataset.kf;
     if (k !== undefined && kf) {
@@ -434,7 +465,7 @@
       if (kf === 'ifsc') val = val.toUpperCase();
       state.karmachari[parseInt(k)][kf] = val;
     }
-    renderAll(); saveDraft();
+    window._withFocusRestore(function () { renderAll(); }); saveDraft();
   }
 
   function onClick(e) {
@@ -913,7 +944,7 @@
     else if (tgt.dataset.sf === 'naam') { var si = parseInt(tgt.dataset.si); attState.staff[si].naam = tgt.value; }
     else if (tgt.dataset.sf === 'prevCL') {
       var si = parseInt(tgt.dataset.si); attState.staff[si].prevCL = parseInt(tgt.value) || 0;
-      renderAttTable();
+      window._withFocusRestore(function () { renderAttTable(); });
     }
     saveAttDraft();
   }
@@ -1234,11 +1265,11 @@
     var yi = tgt.dataset.yi, yf = tgt.dataset.yf;
     if (yi !== undefined && yf) {
       var idx = parseInt(yi);
-      if (yf === 'naam') yogState.rows[idx].naam = tgt.value;
+      if (yf === 'naam') { yogState.rows[idx].naam = tgt.value; renderYogDoc(); saveYogDraft(); return; }
       else if (yf === 'gender') { yogState.rows[idx].gender = tgt.value; renderYogTable(); saveYogDraft(); return; }
       else if (yf === 'janHours') yogState.rows[idx].janHours = parseFloat(tgt.value)||0;
       else if (yf === 'iecHours') yogState.rows[idx].iecHours = parseFloat(tgt.value)||0;
-      renderYogTable(); saveYogDraft();
+      window._withFocusRestore(function () { renderYogTable(); }); saveYogDraft();
     }
   }
 
