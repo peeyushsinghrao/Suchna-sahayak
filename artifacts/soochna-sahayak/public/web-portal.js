@@ -641,9 +641,9 @@
     groups.forEach(function (g) {
       hr1 += '<th class="month-group-head" colspan="' + g.days.length + '">' + g.label + '</th>';
     });
-    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-day-head">CL (वर्तमान)</div></th>';
-    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-day-head">CL (पूर्व अवधि)</div></th>';
-    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-day-head">कुल CL</div></th>';
+    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-cl-wrap"><div class="att4-day-head">CL (वर्तमान)</div></div></th>';
+    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-cl-wrap"><div class="att4-day-head">CL (पूर्व अवधि)</div></div></th>';
+    hr1 += '<th class="att4-th-sum" rowspan="2"><div class="att4-cl-wrap"><div class="att4-day-head">कुल CL</div></div></th>';
     hr1 += '<th class="att4-td-del no-print" rowspan="2"></th>';
     hr1 += '</tr>';
 

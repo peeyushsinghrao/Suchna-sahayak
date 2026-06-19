@@ -880,31 +880,33 @@ select.field-input { cursor: pointer; }
 .att4-table th, .att4-table td { border: 0.5pt solid #333; padding: 2px 3px; font-size: 7pt; vertical-align: middle; text-align: center; }
 .att4-th-no   { width: 22px; }
 .att4-th-name { width: 110px; }
-.att4-th-day  { position: relative; overflow: hidden; width: 22px; min-width: 21px; max-width: 23px; }
-/* att4-th-sum: rowspan=2, combined height 140px. Each row ≈70px. */
-.att4-th-sum  { position: relative; overflow: hidden; width: 42px; min-width: 38px; height: 140px; }
+/* Date header cells: writing-mode on the TH itself — 1-2 char numbers, no transforms needed.
+   html2canvas captures writing-mode on block table cells reliably for short text. */
+.att4-th-day  { writing-mode: vertical-lr; width: 22px; min-width: 21px; max-width: 23px; }
+.att4-th-day .att4-day-head { font-size: 6.5pt; white-space: nowrap; }
 
-/* Column header vertical text — abs-positioned swapped-dimension block, rotated.
-   No writing-mode; rotate() on abs-positioned elements works reliably in html2canvas. */
-.att4-day-head {
-  position: absolute;
-  white-space: nowrap; text-align: center; font-size: 6.5pt;
-  transform: rotate(-90deg); transform-origin: center center;
+/* CL summary header cells: 42px wide × 140px tall (rowspan=2) */
+.att4-th-sum  { width: 42px; min-width: 38px; height: 140px; }
+
+/* CL header inner wrapper — regular div so abs positioning works in html2canvas.
+   html2canvas handles position:absolute inside div correctly; NOT inside <th> directly. */
+.att4-cl-wrap {
+  position: relative;
+  width: 42px; height: 140px;
   overflow: hidden;
+  margin: 0 auto;
 }
-/* att4-th-day: 22px wide × 70px tall (second row of the 140px rowspan pair)
-   left=(22-70)/2=-24  top=(70-22)/2=24 */
-.att4-th-day .att4-day-head {
-  width: 70px; height: 22px;
-  left: -24px; top: 24px;
-  line-height: 22px;
-}
-/* att4-th-sum: 42px wide × 140px tall
-   left=(42-140)/2=-49  top=(140-42)/2=49 */
-.att4-th-sum .att4-day-head {
+/* Swapped-dimension rotated block inside cl-wrap:
+   42×140 cell → inner element 140×42, centered: left=(42-140)/2=-49, top=(140-42)/2=49 */
+.att4-cl-wrap .att4-day-head {
+  position: absolute;
   width: 140px; height: 42px;
   left: -49px; top: 49px;
-  line-height: 42px;
+  transform: rotate(-90deg);
+  transform-origin: center center;
+  font-size: 6.5pt; white-space: nowrap;
+  text-align: center; line-height: 42px;
+  overflow: hidden;
 }
 
 /* Preview mode */
