@@ -100,7 +100,21 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  window._pdfDownloaded = { plp: false, att: false, yog: false };
+
   window.showHomeScreen = function () {
+    if (window._pdfDownloaded.plp) {
+      localStorage.removeItem('plp_draft');
+      window._pdfDownloaded.plp = false;
+    }
+    if (window._pdfDownloaded.att) {
+      localStorage.removeItem('att_draft');
+      window._pdfDownloaded.att = false;
+    }
+    if (window._pdfDownloaded.yog) {
+      localStorage.removeItem('yog_draft');
+      window._pdfDownloaded.yog = false;
+    }
     PANELS.forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.style.display = (id === 'home-screen') ? 'flex' : 'none';
@@ -478,6 +492,7 @@
         var btn = document.getElementById('btn-pdf');
         if (btn) { btn.classList.add('success-pulse'); setTimeout(function () { btn.classList.remove('success-pulse'); }, 600); }
         window._saveReportToHistory({ id: Date.now().toString(), type: 'plp', title: 'PLP रिपोर्ट', subtitle: state.ahwcName, period: state.maah + ' ' + state.varsh, generatedAt: new Date().toISOString(), snapshot: JSON.stringify(state) });
+        window._pdfDownloaded.plp = true;
         window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
       }).catch(function () {
         if (ov) ov.classList.remove('active');
@@ -831,6 +846,7 @@
               if (ov) ov.classList.remove('active');
               window.soundFX.success();
               window._saveReportToHistory({ id: Date.now().toString(), type: 'att', title: 'उपस्थिति पत्रक', subtitle: attState.office, period: (attState.fromDate || '') + (attState.toDate ? ' → ' + attState.toDate : ''), generatedAt: new Date().toISOString(), snapshot: JSON.stringify(attState) });
+              window._pdfDownloaded.att = true;
               window.showToast('✅ उपस्थिति PDF सफलतापूर्वक सहेजी गई');
             }).catch(function () {
               restoreState(allEls);
@@ -1147,6 +1163,7 @@
         var btn = document.getElementById('yog-btn-pdf');
         if (btn) { btn.classList.add('success-pulse'); setTimeout(function(){btn.classList.remove('success-pulse');},600); }
         window._saveReportToHistory({ id:Date.now().toString(), type:'yog', title:'योग प्रशिक्षक रिपोर्ट', subtitle:yogState.centerName, period:MONTHS[dec.monthIdx]+' '+dec.year, generatedAt:new Date().toISOString(), snapshot:JSON.stringify(yogState) });
+        window._pdfDownloaded.yog = true;
         window.showToast('✅ PDF सफलतापूर्वक सहेजी गई');
       }).catch(function () {
         if (ov) ov.classList.remove('active');
