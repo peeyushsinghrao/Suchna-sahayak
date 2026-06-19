@@ -447,25 +447,44 @@
   }
 
   /* ---- Event handlers ---- */
+  function updateT1RowCells(rowIdx) {
+    var tbody = document.getElementById('plp-t1-body');
+    var tfoot = document.getElementById('plp-t1-foot');
+    if (!tbody) return;
+    var tr = tbody.rows[rowIdx];
+    if (!tr) return;
+    var r = state.rows[rowIdx];
+    var pct = calcPercent(r.lakshya, r.prapti);
+    var rashi = calcRashi(pct);
+    tr.cells[4].textContent = (pct || 0) + '%';
+    tr.cells[4].className = 'pct-cell' + (pct > 100 ? ' pct-over' : '');
+    tr.cells[5].textContent = '₹' + rashi;
+    if (tfoot && tfoot.rows[0]) {
+      tfoot.rows[0].cells[4].textContent = getPerfPct() + '%';
+      tfoot.rows[0].cells[5].textContent = '₹' + getTotalRashi() + ' / ₹5000';
+    }
+  }
+
   function onInput(e) {
     var tgt = e.target;
-    if (tgt.id === 'ahwc-name') state.ahwcName = tgt.value;
-    else if (tgt.id === 'jila') state.jila = tgt.value;
-    else if (tgt.id === 'maah') state.maah = tgt.value;
-    else if (tgt.id === 'varsh') state.varsh = tgt.value;
-
+    if (tgt.id === 'ahwc-name') { state.ahwcName = tgt.value; setText('doc-ahwc', tgt.value || '—'); setText('doc-sig-ahwc', tgt.value || '—'); saveDraft(); return; }
+    if (tgt.id === 'jila')      { state.jila = tgt.value; setText('doc-jila', tgt.value || '—'); saveDraft(); return; }
+    if (tgt.id === 'maah')      { state.maah = tgt.value; renderAll(); saveDraft(); return; }
+    if (tgt.id === 'varsh')     { state.varsh = tgt.value; renderAll(); saveDraft(); return; }
     var row = tgt.dataset.row, field = tgt.dataset.field;
     if (row !== undefined && (field === 'lakshya' || field === 'prapti')) {
       state.rows[parseInt(row)][field] = tgt.value;
-      window._withFocusRestore(function () { renderT1(); renderDoc(); }); saveDraft(); return;
+      updateT1RowCells(parseInt(row));
+      saveDraft(); return;
     }
     var k = tgt.dataset.k, kf = tgt.dataset.kf;
     if (k !== undefined && kf) {
       var val = tgt.value;
       if (kf === 'ifsc') val = val.toUpperCase();
       state.karmachari[parseInt(k)][kf] = val;
+      if (kf === 'pad' || e.type === 'change') { renderT2(); }
+      renderDoc(); saveDraft();
     }
-    window._withFocusRestore(function () { renderAll(); }); saveDraft();
   }
 
   function onClick(e) {
@@ -941,10 +960,26 @@
     else if (tgt.id === 'att-codeno')  { attState.codeno = tgt.value; updateDocMeta(); }
     else if (tgt.id === 'att-date')    { attState.date = tgt.value; updateDocMeta(); }
     else if (tgt.id === 'att-note')    { attState.note = tgt.value; updateDocMeta(); }
-    else if (tgt.dataset.sf === 'naam') { var si = parseInt(tgt.dataset.si); attState.staff[si].naam = tgt.value; }
+    else if (tgt.dataset.sf === 'naam') {
+      var si = parseInt(tgt.dataset.si);
+      attState.staff[si].naam = tgt.value;
+      var ntr = document.querySelector('[data-si="' + si + '"]');
+      if (ntr) { var sp = ntr.querySelector('.att4-name-print'); if (sp) sp.textContent = tgt.value || '—'; }
+    }
     else if (tgt.dataset.sf === 'prevCL') {
-      var si = parseInt(tgt.dataset.si); attState.staff[si].prevCL = parseInt(tgt.value) || 0;
-      window._withFocusRestore(function () { renderAttTable(); });
+      var si = parseInt(tgt.dataset.si);
+      attState.staff[si].prevCL = parseInt(tgt.value) || 0;
+      var ptr = document.querySelector('[data-si="' + si + '"]');
+      if (ptr) {
+        var n = ptr.cells.length;
+        var psp = ptr.cells[n-3].querySelector('.att4-prevCL-pdf');
+        if (psp) psp.textContent = parseInt(tgt.value) || 0;
+        var dates = getDateRange();
+        var clCount = dates.filter(function (d) {
+          return attState.attendance[si + '_' + d.toISOString().split('T')[0]] === 'CL';
+        }).length;
+        ptr.cells[n-2].textContent = clCount + (parseInt(tgt.value) || 0);
+      }
     }
     saveAttDraft();
   }
@@ -1256,6 +1291,17 @@
     var xlBtn = document.getElementById('yog-btn-excel'); if(xlBtn) xlBtn.onclick = exportYogExcel;
   }
 
+  function updateYogRowCells(idx) {
+    var tbody = document.getElementById('yog-table-body');
+    if (!tbody || !tbody.rows[idx]) return;
+    var tr = tbody.rows[idx];
+    var dec = decodeMonth(yogState.monthEnc);
+    var calc = calcYogRow(yogState.rows[idx], dec.monthIdx, dec.year);
+    tr.cells[6].textContent = calc.total;
+    tr.cells[7].textContent = '₹' + calc.rate;
+    tr.cells[8].textContent = '₹' + calc.payment;
+  }
+
   function onYogInput(e) {
     var tgt = e.target;
     if (tgt.id === 'yog-center-name') { yogState.centerName = tgt.value; renderYogDoc(); saveYogDraft(); return; }
@@ -1265,11 +1311,10 @@
     var yi = tgt.dataset.yi, yf = tgt.dataset.yf;
     if (yi !== undefined && yf) {
       var idx = parseInt(yi);
-      if (yf === 'naam') { yogState.rows[idx].naam = tgt.value; renderYogDoc(); saveYogDraft(); return; }
-      else if (yf === 'gender') { yogState.rows[idx].gender = tgt.value; renderYogTable(); saveYogDraft(); return; }
-      else if (yf === 'janHours') yogState.rows[idx].janHours = parseFloat(tgt.value)||0;
-      else if (yf === 'iecHours') yogState.rows[idx].iecHours = parseFloat(tgt.value)||0;
-      window._withFocusRestore(function () { renderYogTable(); }); saveYogDraft();
+      if (yf === 'naam')      { yogState.rows[idx].naam = tgt.value; renderYogDoc(); saveYogDraft(); return; }
+      if (yf === 'gender')    { yogState.rows[idx].gender = tgt.value; renderYogTable(); saveYogDraft(); return; }
+      if (yf === 'janHours')  { yogState.rows[idx].janHours = parseFloat(tgt.value)||0; updateYogRowCells(idx); renderYogDoc(); saveYogDraft(); return; }
+      if (yf === 'iecHours')  { yogState.rows[idx].iecHours = parseFloat(tgt.value)||0; updateYogRowCells(idx); renderYogDoc(); saveYogDraft(); return; }
     }
   }
 
