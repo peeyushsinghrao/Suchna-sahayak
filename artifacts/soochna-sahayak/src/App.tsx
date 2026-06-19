@@ -351,17 +351,17 @@ export default function App() {
 
                   {/* Info Row */}
                   <div className="doc-info-row">
-                    <div className="doc-info-cell">
-                      <span className="doc-info-label">AHWC नाम</span>
-                      <span id="doc-ahwc">—</span>
+                    <div className="doc-info-item">
+                      <span className="dil">AHWC नाम:</span>
+                      <span className="dival" id="doc-ahwc">________________________</span>
                     </div>
-                    <div className="doc-info-cell">
-                      <span className="doc-info-label">जिला</span>
-                      <span id="doc-jila">—</span>
+                    <div className="doc-info-item">
+                      <span className="dil">जिला:</span>
+                      <span className="dival" id="doc-jila">____________</span>
                     </div>
-                    <div className="doc-info-cell">
-                      <span className="doc-info-label">माह एवं वर्ष</span>
-                      <span id="doc-maah">—</span>
+                    <div className="doc-info-item">
+                      <span className="dil">माह एवं वर्ष:</span>
+                      <span className="dival" id="doc-maah">—</span>
                     </div>
                   </div>
 
@@ -403,7 +403,7 @@ export default function App() {
 
                   {/* Certification */}
                   <div className="doc-certify">
-                    <span id="doc-certify-text"></span>
+                    प्रमाणित किया जाता है कि उपर्युक्त सूची में अंकित AMO, नर्स-कंपाउंडर, ए.एन.एम. व आशा कार्मिकों द्वारा माह <span id="doc-certify-maah">—</span> में मूल्यांकन सूचकों के अनुसार कार्य संपादित किया गया है एवं इससे संबंधित रिकॉर्ड सुरक्षित रख लिया गया है। अतः संबंधित को निर्धारित मासिक दर से पी.एल.पी. का भुगतान किए जाने की अनुशंसा की जाती है।
                   </div>
 
                   {/* Signature */}

@@ -367,10 +367,11 @@
 
   /* ---- Render Document preview ---- */
   function renderDoc() {
-    setText('doc-ahwc', state.ahwcName || '—');
-    setText('doc-jila', state.jila || '—');
+    setText('doc-ahwc', state.ahwcName || '________________________');
+    setText('doc-jila', state.jila || '____________');
     setText('doc-maah', state.maah + ' ' + state.varsh);
-    setText('doc-sig-ahwc', state.ahwcName || '—');
+    setText('doc-sig-ahwc', state.ahwcName || '______________');
+    setText('doc-certify-maah', state.maah + ' ' + state.varsh);
 
     var dt1 = document.getElementById('doc-t1-body');
     if (dt1) {
@@ -413,8 +414,7 @@
       var tot = state.karmachari.reduce(function (s, k) { return s + getPayment(k.pad); }, 0);
       dt2f.innerHTML = '<tr style="background:#f0fafa"><td colspan="7" style="text-align:right;font-weight:700;padding:5px 8px">कुल भुगतान:</td><td style="text-align:center;font-weight:700;color:#0a6e6e">₹' + tot + '</td></tr>';
     }
-    var certEl = document.getElementById('doc-certify-text');
-    if (certEl) certEl.textContent = 'प्रमाणित किया जाता है कि उपर्युक्त सूची में अंकित AMO, नर्स-कंपाउंडर, ए.एन.एम. व आशा कार्मिकों द्वारा माह ' + state.maah + ' ' + state.varsh + ' में मूल्यांकन सूचकों के अनुसार कार्य संपादित किया गया है एवं इससे संबंधित रिकॉर्ड सुरक्षित रख लिया गया है। अतः संबंधित को निर्धारित मासिक दर से PLP का भुगतान किए जाने की अनुशंसा की जाती है।';
+    setText('doc-certify-maah', state.maah + ' ' + state.varsh);
   }
 
   function renderAll() { renderT1(); renderT2(); renderDoc(); }
@@ -467,8 +467,8 @@
 
   function onInput(e) {
     var tgt = e.target;
-    if (tgt.id === 'ahwc-name') { state.ahwcName = tgt.value; setText('doc-ahwc', tgt.value || '—'); setText('doc-sig-ahwc', tgt.value || '—'); saveDraft(); return; }
-    if (tgt.id === 'jila')      { state.jila = tgt.value; setText('doc-jila', tgt.value || '—'); saveDraft(); return; }
+    if (tgt.id === 'ahwc-name') { state.ahwcName = tgt.value; setText('doc-ahwc', tgt.value || '________________________'); setText('doc-sig-ahwc', tgt.value || '______________'); saveDraft(); return; }
+    if (tgt.id === 'jila')      { state.jila = tgt.value; setText('doc-jila', tgt.value || '____________'); saveDraft(); return; }
     if (tgt.id === 'maah')      { state.maah = tgt.value; renderAll(); saveDraft(); return; }
     if (tgt.id === 'varsh')     { state.varsh = tgt.value; renderAll(); saveDraft(); return; }
     var row = tgt.dataset.row, field = tgt.dataset.field;
