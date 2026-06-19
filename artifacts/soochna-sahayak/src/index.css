@@ -880,11 +880,11 @@ select.field-input { cursor: pointer; }
 .att4-table th, .att4-table td { border: 0.5pt solid #333; padding: 2px 3px; font-size: 7pt; vertical-align: middle; text-align: center; }
 .att4-th-no   { width: 22px; }
 .att4-th-name { width: 110px; }
-.att4-th-day  { width: 22px; min-width: 21px; max-width: 23px; }
-.att4-th-sum  { width: 42px; min-width: 38px; height: 140px; }
+.att4-th-day  { width: 22px; min-width: 21px; max-width: 23px; overflow: hidden; }
+.att4-th-sum  { width: 42px; min-width: 38px; height: 140px; overflow: hidden; }
 
-/* Day header vertical text — vertical-lr (top→bottom), no transform for html2canvas compat */
-.att4-day-head { writing-mode: vertical-lr; text-align: center; font-size: 6.5pt; }
+/* Day header vertical text — rotate(-90deg) on inline-block, works in browser + html2canvas */
+.att4-day-head { display: inline-block; transform: rotate(-90deg); white-space: nowrap; font-size: 6.5pt; }
 
 /* Preview mode */
 .att4-pdf-mode .no-print        { display: none !important; }

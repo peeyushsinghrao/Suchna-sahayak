@@ -265,8 +265,7 @@
 .att4-day-cell { width: 22px; padding: 1px; text-align: center; vertical-align: middle; }
 .att4-cell-wrap { position: relative; width: 20px; height: 148px; margin: 0 auto; }
 
-/* Visible vertical full text — flex container, NO writing-mode/transform here
-   (html2canvas doesn't handle writing-mode+rotate combos correctly) */
+/* Visible vertical full text — flex container centers the inner rotated text */
 .att4-vspan {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -274,13 +273,16 @@
   border: 1px solid rgba(0,0,0,.13);
   overflow: hidden;
 }
-/* Inner text uses writing-mode only — no transform, reliable in html2canvas */
+/* rotate(-90deg) on inline-block: reliable in browser + html2canvas, no writing-mode needed.
+   Rotation is around the element's own center, so flex centering stays correct. */
 .att4-vtext {
-  writing-mode: vertical-lr;
-  font-size: 7pt; font-weight: 600; letter-spacing: .01em;
+  display: inline-block;
+  transform: rotate(-90deg);
   white-space: nowrap;
-  max-height: 146px;
+  font-size: 7pt; font-weight: 600; letter-spacing: .01em;
+  max-width: 144px;
   overflow: hidden;
+  text-overflow: clip;
 }
 /* Transparent select overlaid on span to capture clicks */
 .att4-sel {
