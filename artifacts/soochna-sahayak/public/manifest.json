@@ -1,13 +1,14 @@
 {
-  "name": "Soochna Sahayak",
+  "name": "Soochna Sahayak · सूचना सहायक",
   "short_name": "सूचना सहायक",
-  "description": "Ayurveda Department Government of Rajasthan Smart Office Assistant",
-  "start_url": "/",
+  "description": "PLP रिपोर्ट, कार्मिक उपस्थिति पत्रक और योग प्रशिक्षक मानदेय पत्रक — PDF और Excel में।",
+  "lang": "hi",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#FAFAF5",
+  "background_color": "#F7F6F0",
   "theme_color": "#1A5C38",
-  "orientation": "any",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

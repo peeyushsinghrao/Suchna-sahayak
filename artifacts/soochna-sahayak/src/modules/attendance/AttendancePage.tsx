@@ -1,0 +1,199 @@
+import { useState } from "react";
+import { CalendarOff, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { formatIsoDate, sanitizeDigits } from "@/domain/common";
+import {
+  ATT_OPTIONS, ATT_PRESENT, ATT_SHORT, attKey, attTone, clampToDate, createAttState, dateRange, emptyAttStaff,
+  monthGroups, normalizeAtt, removeStaff, summarizeStaff, validateAtt, valueFor, weekday, type AttState, type AttValue,
+} from "@/domain/attendance";
+import { attendanceSheet } from "@/export/sheets";
+import { safeFileName } from "@/export/filename";
+import { useDraft } from "@/hooks/useDraft";
+import { ReportWorkspace } from "@/components/ReportWorkspace";
+import { Section } from "@/components/Section";
+import { TextAreaField, TextField } from "@/components/Field";
+import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { AttendanceDocument } from "./AttendanceDocument";
+
+const create = () => createAttState();
+const WEEKDAY = ["र", "सो", "मं", "बु", "गु", "शु", "श"];
+
+export function AttendancePage() {
+  const draft = useDraft<AttState>("att", normalizeAtt, create);
+  const { state: s, setState } = draft;
+  const notify = useToast();
+  const confirm = useConfirm();
+  const [errs, setErrs] = useState<Record<string, string>>({});
+
+  const range = dateRange(s.fromDate, s.toDate);
+  const dates = range.ok ? range.dates : [];
+
+  const set = <K extends keyof AttState>(k: K, v: AttState[K]) => setState((p) => ({ ...p, [k]: v }));
+  const setFrom = (from: string) => setState((p) => ({ ...p, fromDate: from, toDate: from && p.toDate ? clampToDate(from, p.toDate) : p.toDate }));
+  const setTo = (to: string) => {
+    const clamped = s.fromDate && to ? clampToDate(s.fromDate, to) : to;
+    if (clamped !== to) notify(`अधिकतम 31 दिन — To तिथि ${formatIsoDate(clamped)} कर दी गई`);
+    set("toDate", clamped);
+  };
+  const setCell = (i: number, iso: string, v: string) =>
+    setState((p) => {
+      const attendance = { ...p.attendance };
+      if (v === ATT_PRESENT) delete attendance[attKey(i, iso)]; else attendance[attKey(i, iso)] = v;
+      return { ...p, attendance };
+    });
+  const setStaff = (i: number, patch: Partial<AttState["staff"][number]>) =>
+    setState((p) => ({ ...p, staff: p.staff.map((st, j) => (j === i ? { ...st, ...patch } : st)) }));
+  const addStaff = () => {
+    setState((p) => ({ ...p, staff: [...p.staff, emptyAttStaff()] }));
+    requestAnimationFrame(() => document.getElementById(`att-s${s.staff.length}-naam`)?.focus());
+  };
+
+  const markSundays = () => {
+    const sundays = dates.filter((d) => weekday(d) === 0);
+    if (!sundays.length) { notify("चुनी गई अवधि में कोई रविवार नहीं है"); return; }
+    const targets = s.staff.flatMap((_, i) => sundays.filter((d) => valueFor(s, i, d) === ATT_PRESENT).map((d) => attKey(i, d)));
+    if (!targets.length) { notify("सभी रविवार पहले से भरे हुए हैं"); return; }
+    setState((p) => {
+      const attendance = { ...p.attendance };
+      for (const k of targets) attendance[k] = "Day Off";
+      return { ...p, attendance };
+    });
+    notify(`${sundays.length} रविवार ‘Day Off’ चिह्नित किए गए (पहले से भरे अवकाश नहीं बदले)`, "success");
+  };
+
+  const resetAll = async () => {
+    const ok = await confirm({
+      title: "सभी को ‘उपस्थित’ करें?",
+      message: "सभी कार्मिकों की सभी तिथियों की प्रविष्टियाँ ‘उपस्थित’ हो जाएँगी। नाम और अवधि नहीं बदलेंगे।",
+      confirmLabel: "उपस्थित करें",
+      danger: true,
+    });
+    if (ok) set("attendance", {});
+  };
+
+  const editor = (
+    <>
+      <Section id="att-info" title="पत्रक विवरण" description="कार्यालय, क्रमांक और उपस्थिति अवधि">
+        <div className="form-grid">
+          <TextField id="att-office" className="span-2" label="कार्यालय राजकीय" required placeholder="कार्यालय का नाम"
+            value={s.office} onChange={(e) => set("office", e.target.value)} error={errs["att-office"]} />
+          <TextField id="att-kramank" label="क्रमांक" placeholder="123/2026" value={s.kramank} onChange={(e) => set("kramank", e.target.value)} />
+          <TextField id="att-code" label="CODE No." inputMode="numeric" placeholder="4521" value={s.codeno} onChange={(e) => set("codeno", e.target.value)} />
+          <TextField id="att-date" label="दिनांक" type="date" value={s.date} onChange={(e) => set("date", e.target.value)} />
+          <TextField id="att-from" label="अवधि — From" required type="date" value={s.fromDate} onChange={(e) => setFrom(e.target.value)} error={errs["att-from"]} />
+          <TextField id="att-to" label="अवधि — To" required type="date" hint="अधिकतम 31 दिन" min={s.fromDate || undefined}
+            value={s.toDate} onChange={(e) => setTo(e.target.value)} error={errs["att-to"]} />
+          <TextAreaField id="att-note" className="span-all" label="नोट" optional rows={2} placeholder="दस्तावेज़ पर तालिका के नीचे छपेगा"
+            value={s.note} onChange={(e) => set("note", e.target.value)} />
+        </div>
+      </Section>
+
+      <Section id="att-grid" title="उपस्थिति" flush
+        description="प्रत्येक खाने पर क्लिक करके स्थिति चुनें। खाली खाने ‘उपस्थित’ माने जाते हैं।"
+        footer={<button type="button" className="btn btn--secondary" onClick={addStaff}><Plus aria-hidden /> कार्मिक जोड़ें</button>}>
+        {!dates.length ? (
+          <div className="section__body"><div className="empty-state">उपस्थिति भरने के लिए ऊपर अवधि (From और To) चुनें।</div></div>
+        ) : (
+          <div className="section__body">
+            <div className="att-toolbar">
+              <span className="muted" style={{ fontSize: 13 }}>{dates.length} दिन · {s.staff.length} कार्मिक</span>
+              <div className="toolbar">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={markSundays}><CalendarOff aria-hidden /> रविवार को Day Off</button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={resetAll}><RotateCcw aria-hidden /> सभी उपस्थित</button>
+              </div>
+            </div>
+            <div className="table-scroll">
+              <table className="att-grid">
+                <caption className="visually-hidden">कार्मिक उपस्थिति — तिथिवार</caption>
+                <thead>
+                  <tr className="att-month">
+                    <th className="att-name" rowSpan={2} scope="col">कार्मिक का नाम मय पद</th>
+                    {monthGroups(dates).map((g) => <th key={g.label} colSpan={g.count} scope="colgroup">{g.label}</th>)}
+                    <th className="att-sum" rowSpan={2} scope="col">CL<br /><small>वर्तमान</small></th>
+                    <th className="att-sum" rowSpan={2} scope="col">CL<br /><small>पूर्व</small></th>
+                    <th className="att-sum" rowSpan={2} scope="col">कुल<br /><small>CL</small></th>
+                    <th rowSpan={2}><span className="visually-hidden">हटाएँ</span></th>
+                  </tr>
+                  <tr>
+                    {dates.map((d) => (
+                      <th key={d} scope="col" className={`att-day ${weekday(d) === 0 ? "is-sunday" : ""}`}>
+                        {Number(d.slice(8))}<small>{WEEKDAY[weekday(d)]}</small>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.staff.map((st, i) => {
+                    const sum = summarizeStaff(s, i, dates);
+                    const who = st.naam || `कार्मिक ${i + 1}`;
+                    return (
+                      <tr key={i}>
+                        <th className="att-name" scope="row">
+                          <input id={`att-s${i}-naam`} className="input" value={st.naam} placeholder={`${i + 1}. नाम / पद`}
+                            aria-label={`कार्मिक ${i + 1} का नाम मय पद`} onChange={(e) => setStaff(i, { naam: e.target.value })} />
+                        </th>
+                        {dates.map((d) => {
+                          const v = valueFor(s, i, d) as AttValue;
+                          return (
+                            <td key={d}>
+                              <div className={`att-cell tone-${attTone(v)}`} title={`${who}, ${formatIsoDate(d)}: ${v}`}>
+                                <span aria-hidden>{ATT_SHORT[v] ?? v}</span>
+                                <select value={v} aria-label={`${who}, ${formatIsoDate(d)}`} onChange={(e) => setCell(i, d, e.target.value)}>
+                                  {ATT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                                </select>
+                              </div>
+                            </td>
+                          );
+                        })}
+                        <td className="att-sum"><strong>{sum.clCurrent}</strong></td>
+                        <td className="att-sum">
+                          <input className="input num" inputMode="numeric" value={String(st.prevCL)} aria-label={`${who}: पूर्व अवधि CL`}
+                            onChange={(e) => setStaff(i, { prevCL: Number(sanitizeDigits(e.target.value, 3)) || 0 })} />
+                        </td>
+                        <td className="att-sum"><strong>{sum.clTotal}</strong></td>
+                        <td>
+                          <button type="button" className="btn btn--icon" disabled={s.staff.length <= 1}
+                            onClick={() => setState((p) => removeStaff(p, i))} aria-label={`${who} को हटाएँ`}><Trash2 aria-hidden /></button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="att-legend" aria-label="संकेत">
+              {ATT_OPTIONS.map((o) => (
+                <span key={o}><i className={`swatch tone-${attTone(o)}`} aria-hidden /> <b>{ATT_SHORT[o]}</b> {o}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+    </>
+  );
+
+  return (
+    <ReportWorkspace
+      module="att"
+      eyebrow="Staff Attendance"
+      title="कार्मिक उपस्थिति पत्रक"
+      description="अधिकतम 31 दिन की अवधि, माहवार शीर्षक और CL गणना — A4 लैंडस्केप PDF, प्रिंट और Excel।"
+      orientation="landscape"
+      layout="tabs"
+      editor={editor}
+      document={<AttendanceDocument s={s} />}
+      validate={() => validateAtt(s)}
+      onValidated={(list) => setErrs(Object.fromEntries(list.map((e) => [e.field, e.message])))}
+      pdfFileName={() => safeFileName(["Attendance", s.office, s.fromDate, s.toDate], "pdf")}
+      excel={() => ({ ...attendanceSheet(s), fileName: safeFileName(["Attendance", s.office, s.fromDate, s.toDate], "xlsx") })}
+      historyEntry={() => ({
+        title: "उपस्थिति पत्रक", subtitle: s.office,
+        period: `${formatIsoDate(s.fromDate)} – ${formatIsoDate(s.toDate)}`, snapshot: JSON.stringify(s),
+      })}
+      restored={draft.restored}
+      saveFailed={draft.saveFailed}
+      markExported={draft.markExported}
+      reset={draft.reset}
+    />
+  );
+}

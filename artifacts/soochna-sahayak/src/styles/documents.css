@@ -1,0 +1,123 @@
+/* ==========================================================================
+   Official document layouts (A4 at 96 dpi: portrait 794px, landscape 1122px).
+   Ported from v1 web-portal.css. These styles define what is printed and
+   exported to PDF — change them with care and compare against old output.
+   html2canvas notes: avoid `writing-mode` combined with `transform`; rotated
+   text uses absolutely positioned inline blocks (see .att-doc rules).
+   ========================================================================== */
+
+.doc-sheet {
+  background: #fff;
+  color: #000;
+  box-sizing: border-box;
+  font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  line-height: 1.45;
+}
+.doc-sheet *, .doc-sheet *::before, .doc-sheet *::after { box-sizing: border-box; }
+.doc-sheet table { border-collapse: collapse; }
+
+/* ---------- Portrait page (PLP, Yoga) ---------- */
+.doc-portrait { width: 794px; padding: 12px; border: 2px solid #000; border-radius: 2px; font-size: 9pt; }
+
+/* PLP */
+.doc-header { border-bottom: 3px double #000; padding: 8px 0 10px; text-align: center; margin-bottom: 8px; }
+.doc-title-top { font-size: 10pt; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 3px; }
+.doc-title-main { font-size: 12pt; font-weight: 700; text-decoration: underline; letter-spacing: 0.03em; }
+.doc-info-row { display: flex; flex-wrap: wrap; gap: 6px 20px; border: 1px solid #666; padding: 6px 10px; margin-bottom: 8px; background: #f9f9f9; }
+.doc-info-item { display: flex; align-items: baseline; gap: 4px; font-size: 8pt; }
+.doc-info-item .dil { font-weight: 700; white-space: nowrap; font-size: 7.5pt; }
+.doc-info-item .dival { border-bottom: 1px solid #888; min-width: 80px; display: inline-block; font-size: 8pt; }
+.doc-tbl-title { background: #1a1a1a; color: #fff; padding: 6px 10px; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.03em; }
+.doc-table { width: 100%; margin-bottom: 10px; font-size: 8pt; }
+.doc-table th { background: #f0f0f0; padding: 6px 8px; border: 1px solid #999; font-size: 7.5pt; font-weight: 700; text-align: center; white-space: nowrap; }
+.doc-table td { padding: 5px 8px; border: 1px solid #ccc; vertical-align: middle; font-size: 8pt; }
+.doc-table tbody tr:nth-child(even) { background: #fafafa; }
+.doc-table .c { text-align: center; }
+.doc-table .sn { text-align: center; font-weight: 700; color: #0a6e6e; }
+.doc-table .karya { text-align: left; padding: 6px 10px; word-break: break-word; }
+.doc-table .pct { text-align: center; background: #fef5e7; font-weight: 700; color: #a14a08; } /* v1 used #d97706 (2.9:1 contrast) */
+.doc-table .amt { text-align: center; font-weight: 700; color: #0a6e6e; }
+.doc-table tfoot td { background: #f0fafa; font-weight: 700; padding: 5px 8px; }
+.doc-certify { border: 1px solid #ccc; background: #fafafa; padding: 8px 10px; font-size: 7.5pt; line-height: 1.7; text-align: justify; margin-bottom: 20px; }
+.doc-sig { display: flex; justify-content: flex-end; margin-top: 16px; }
+.doc-sig-block { text-align: center; min-width: 180px; }
+.doc-sig-line { height: 36px; border-bottom: 1.5px solid #000; margin-bottom: 4px; }
+.doc-sig-text { font-size: 7.5pt; font-weight: 600; }
+
+/* Yoga */
+.yog-doc-header { text-align: center; margin-bottom: 8px; }
+.yog-doc-main-title { font-size: 11pt; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 2px; }
+.yog-doc-office { font-size: 8.5pt; border-bottom: 1px solid #000; padding-bottom: 4px; margin-bottom: 5px; }
+.yog-doc-meta { display: flex; justify-content: space-between; font-size: 8pt; margin-bottom: 5px; }
+.yog-doc-report-title { font-size: 10pt; font-weight: 700; text-align: center; text-decoration: underline; letter-spacing: 0.03em; margin: 5px 0 2px; }
+.yog-doc-month-line { font-size: 8.5pt; text-align: center; margin-bottom: 8px; }
+.yog-doc-table { width: 100%; margin-bottom: 10px; font-size: 8pt; table-layout: fixed; }
+.yog-doc-table th { background: #f0f0f0; padding: 4px 6px; border: 1px solid #999; font-size: 7pt; font-weight: 700; text-align: center; }
+.yog-doc-table thead tr:first-child th { font-size: 7pt; }
+.yog-doc-table td { padding: 4px 6px; border: 1px solid #ccc; vertical-align: middle; text-align: center; font-size: 8pt; }
+.yog-doc-table td.name { text-align: left; }
+.yog-doc-table .total td { background: #f0fafa; font-weight: 700; }
+.yog-certify { margin-top: 10px; font-size: 7pt; line-height: 1.7; text-align: justify; border: 1px solid #ccc; background: #fafafa; padding: 6px 8px; margin-bottom: 20px; }
+.yog-sig { margin-top: 28px; text-align: right; }
+.yog-sig-block { display: inline-block; min-width: 160px; text-align: center; }
+.yog-sig-line { height: 40px; border-bottom: 1.5px solid #000; margin-bottom: 4px; }
+.yog-sig-name { font-size: 7.5pt; font-weight: 700; }
+.yog-sig-office { font-size: 7pt; font-style: italic; margin-top: 2px; }
+
+/* ---------- Landscape page (Staff attendance) ---------- */
+.doc-landscape {
+  width: 1122px; min-height: 794px; padding: 12px; font-size: 8pt;
+  font-family: "Noto Sans Devanagari", "Noto Serif Devanagari", sans-serif;
+}
+.att-doc-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px; }
+.att-doc-h1 { font-size: 11pt; font-weight: 700; letter-spacing: 0.03em; }
+.att-doc-h2 { font-size: 8.5pt; margin-top: 2px; }
+.att-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; margin-bottom: 4px; border: 1px solid #ccc; padding: 4px 8px; background: #f9f9f9; }
+.att-main-title { font-size: 12pt; font-weight: 700; text-align: center; letter-spacing: 0.03em; margin: 8px 0; }
+.att-period-row { font-size: 8pt; text-align: center; color: #444; margin-bottom: 6px; }
+.att-empty { border: 1px dashed #aaa; padding: 40px; text-align: center; color: #777; font-size: 9pt; }
+.att-note { margin-top: 6px; font-size: 7.5pt; color: #444; }
+.att-certify { font-size: 7pt; line-height: 1.7; text-align: center; font-weight: 700; border: 1px solid #ccc; padding: 5px 8px; margin-top: 8px; }
+.att-sig-area { display: flex; justify-content: flex-end; margin-top: 16px; }
+.att-sig-block { text-align: center; min-width: 150px; }
+.att-sig-line { height: 36px; border-bottom: 1.5px solid #000; margin-bottom: 3px; }
+.att-sig-label { font-size: 7.5pt; font-weight: 600; }
+.att-sig-name { font-size: 7pt; color: #555; margin-top: 2px; }
+
+.att-table { width: 100%; table-layout: fixed; }
+.att-table th, .att-table td { border: 0.5pt solid #333; padding: 2px 3px; font-size: 7pt; vertical-align: middle; text-align: center; }
+.att-table .th-no { width: 22px; }
+.att-table .th-name { width: 110px; }
+.att-table td.name { text-align: left; font-size: 8pt; font-weight: 600; word-break: break-word; }
+.att-table .month-head { background: #e8f2ec; font-weight: 700; padding: 3px; }
+/* Day numbers: short text, writing-mode on the cell itself is captured correctly. */
+.att-table .th-day { writing-mode: vertical-lr; width: 22px; overflow: hidden; }
+.att-table .th-day span { font-size: 6.5pt; white-space: nowrap; }
+.att-table .th-sum { width: 42px; height: 140px; padding: 0; overflow: hidden; }
+.att-table td.sum { font-weight: 700; }
+.att-table td.sum.cl { color: #0a6e6e; }
+
+/* Rotated text inside a fixed box: the inner block has swapped dimensions and is
+   rotated -90deg around its centre (no writing-mode — html2canvas-safe). */
+.att-rot { position: relative; margin: 0 auto; overflow: hidden; }
+.att-rot > span {
+  position: absolute; transform: rotate(-90deg); transform-origin: center center;
+  white-space: nowrap; text-align: center; overflow: hidden;
+}
+.att-rot--head { width: 42px; height: 140px; }
+.att-rot--head > span { width: 140px; height: 42px; left: -49px; top: 49px; line-height: 42px; font-size: 6.5pt; }
+.att-day-cell { width: 22px; padding: 1px !important; }
+.att-rot--cell { width: 20px; height: 148px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.13); }
+.att-rot--cell > span { width: 148px; height: 20px; left: -64px; top: 64px; line-height: 20px; font-size: 7pt; font-weight: 600; letter-spacing: 0.01em; }
+
+.att-c-present { background: #e8f5e9; color: #1a5c38; }
+.att-c-off { background: #f1f1f1; color: #666; }
+.att-c-cl { background: #fff3e0; color: #d84315; }
+.att-c-duty { background: #e3f2fd; color: #1565c0; }
+.att-c-absent { background: #ffebee; color: #b71c1c; }
+.att-c-leave { background: #f3e5f5; color: #6a1b9a; }
+
+@media print {
+  .doc-sheet { box-shadow: none !important; }
+  .doc-sheet tr { break-inside: avoid; }
+}
