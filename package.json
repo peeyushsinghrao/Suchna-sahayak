@@ -1,24 +1,41 @@
 {
-  "name": "soochna-sahayak-workspace",
-  "version": "0.0.0",
+  "name": "soochna-sahayak",
+  "version": "3.0.0",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
-    "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "dev": "pnpm --filter @workspace/soochna-sahayak run dev",
-    "build": "pnpm run typecheck && pnpm --filter @workspace/soochna-sahayak run build",
-    "preview": "pnpm --filter @workspace/soochna-sahayak run serve",
-    "typecheck": "pnpm --filter @workspace/soochna-sahayak run typecheck",
-    "test": "pnpm --filter @workspace/soochna-sahayak run test",
-    "check": "pnpm run typecheck && pnpm run test && pnpm --filter @workspace/soochna-sahayak run build",
-    "format": "prettier --write \"artifacts/soochna-sahayak/src/**/*.{ts,tsx,css}\""
+    "preinstall": "sh -c 'case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm: https://pnpm.io/installation\" >&2; exit 1 ;; esac'",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && vite build",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
+  },
+  "dependencies": {
+    "@fontsource/mukta": "^5.2.6",
+    "@fontsource/noto-sans-devanagari": "^5.2.6",
+    "@fontsource/noto-serif-devanagari": "^5.2.6",
+    "@fontsource/rozha-one": "^5.2.6",
+    "html2canvas": "1.4.1",
+    "jspdf": "^3.0.1",
+    "lucide-react": "^0.545.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "write-excel-file": "^2.3.2"
   },
   "devDependencies": {
+    "@types/node": "^25.3.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.4",
     "prettier": "^3.8.3",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vite": "^7.3.2",
+    "vitest": "^3.2.4"
   }
 }

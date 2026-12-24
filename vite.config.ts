@@ -3,13 +3,12 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 import fs from "node:fs";
 
-// PORT and BASE_PATH are set by Replit; local development works without them.
+// Optional: PORT (dev server) and BASE_PATH (when hosted under a sub-path).
 const port = Number(process.env.PORT ?? 5173);
 if (!Number.isInteger(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${process.env.PORT}"`);
 }
 const basePath = process.env.BASE_PATH ?? "/";
-const onReplit = process.env.REPL_ID !== undefined;
 
 /**
  * Emits `sw.js` with a precache list of every file in the build, so the app
@@ -43,24 +42,11 @@ function hash(input: string): string {
   return (h >>> 0).toString(36);
 }
 
-export default defineConfig(async (): Promise<UserConfig> => ({
+export default defineConfig((): UserConfig => ({
   base: basePath,
   plugins: [
     react(),
     serviceWorker(),
-    ...(onReplit
-      ? [
-          (await import("@replit/vite-plugin-runtime-error-modal")).default(),
-          ...(process.env.NODE_ENV !== "production"
-            ? [
-                (await import("@replit/vite-plugin-cartographer")).cartographer({
-                  root: path.resolve(import.meta.dirname, ".."),
-                }),
-                (await import("@replit/vite-plugin-dev-banner")).devBanner(),
-              ]
-            : []),
-        ]
-      : []),
   ],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
@@ -68,7 +54,7 @@ export default defineConfig(async (): Promise<UserConfig> => ({
   },
   root: path.resolve(import.meta.dirname),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
     chunkSizeWarningLimit: 900,
   },

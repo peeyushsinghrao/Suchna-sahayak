@@ -2,11 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 // Fonts are bundled (Latin + Devanagari subsets only) so the app makes no
 // third-party requests and documents render identically offline.
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/lora/latin-600.css";
+import "@fontsource/mukta/devanagari-400.css";
+import "@fontsource/mukta/latin-400.css";
+import "@fontsource/mukta/devanagari-500.css";
+import "@fontsource/mukta/latin-500.css";
+import "@fontsource/mukta/devanagari-600.css";
+import "@fontsource/mukta/latin-600.css";
+import "@fontsource/mukta/devanagari-700.css";
+import "@fontsource/mukta/latin-700.css";
+import "@fontsource/rozha-one/devanagari-400.css";
+import "@fontsource/rozha-one/latin-400.css";
 import "@fontsource/noto-sans-devanagari/devanagari-400.css";
 import "@fontsource/noto-sans-devanagari/devanagari-600.css";
 import "@fontsource/noto-sans-devanagari/devanagari-700.css";

@@ -53,38 +53,37 @@ pnpm dev          # http://localhost:5173
 | `pnpm dev` | Development server |
 | `pnpm test` | Unit tests (calculations, storage migration, Excel layouts) |
 | `pnpm typecheck` | TypeScript checks |
-| `pnpm build` | Typecheck + production build into `artifacts/soochna-sahayak/dist/public` |
+| `pnpm build` | Typecheck + production build into `dist/` |
 | `pnpm preview` | Serve the production build (needed to try offline mode) |
 | `pnpm check` | Typecheck, tests and build — what CI runs |
 
 ### Environment variables
 
-None are required. These are read by `vite.config.ts` when present (Replit sets them):
+None are required. These are read by `vite.config.ts` when present:
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `5173` | Dev/preview server port |
 | `BASE_PATH` | `/` | Public path when hosted under a sub-path |
-| `REPL_ID` | — | Enables Replit-only dev plugins |
 
 ### Deploying
 
-The build output is static files. Serve `artifacts/soochna-sahayak/dist/public` from
-any static host; no rewrites are needed (navigation uses `#plp`, `#att`, `#yog`).
+The build output is static files in `dist/`. On Netlify: build command `pnpm build`,
+publish directory `dist`. Any static host works; no rewrites are needed (navigation
+uses `#plp`, `#att`, `#yog`).
 Serve over HTTPS so the service worker (offline mode) can register.
 
 ## Project layout
 
 ```
-artifacts/soochna-sahayak/      the app (pnpm workspace package)
-  src/domain/                   calculations and validation — pure, unit-tested
-  src/storage/                  localStorage access, history
-  src/export/                   PDF, Excel and file-name helpers
-  src/modules/{home,plp,attendance,yoga}/   pages and printable documents
-  src/components/               shared UI (fields, dialogs, preview, workspace)
-  src/styles/app.css            design tokens and UI styles
-  src/styles/documents.css      official document layouts
-  src/sw-template.js            service worker (precache list injected at build)
+src/domain/                   calculations and validation — pure, unit-tested
+src/storage/                  localStorage access, history
+src/export/                   PDF, Excel and file-name helpers
+src/modules/{home,plp,attendance,yoga}/   pages and printable documents
+src/components/               shared UI (fields, dialogs, preview, workspace)
+src/styles/app.css            design tokens and UI styles
+src/styles/documents.css      official document layouts
+src/sw-template.js            service worker (precache list injected at build)
 docs/                           architecture and calculation notes
 attached_assets/                reference material from earlier versions (not used by the app)
 ```
@@ -106,6 +105,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and
 
 ## License
 
-No license file has been published yet. `package.json` declares MIT, but the
-copyright holder has not confirmed that choice, so until a `LICENSE` file is added
-the code is not licensed for reuse.
+[MIT](LICENSE) © 2026 Peeyush Singh Rao

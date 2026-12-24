@@ -1,6 +1,6 @@
 # Calculation rules
 
-All rules live in `artifacts/soochna-sahayak/src/domain/` and are covered by tests
+All rules live in `src/domain/` and are covered by tests
 in the same folder. Version 2 ports them **unchanged** from version 1
 (`public/web-portal.js`, commit `ab06a15`); `legacy-oracle.test-helper.ts` keeps a
 verbatim copy of the v1 formulas and the tests compare both on thousands of random
