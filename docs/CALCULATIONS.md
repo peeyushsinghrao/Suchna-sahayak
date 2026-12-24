@@ -38,6 +38,10 @@ base by post     = AMO ₹5,000 · ANM ₹2,000 · नर्स/कम्पा 
 Worked example (from `plp.test.ts`): 5 indicators at 100 %, 3 at 60 %, 2 at 40 % →
 5×500 + 3×375 + 2×200 = ₹4,025 → 80.5 % → AMO ₹4,025, ANM ₹1,610, ASHA ₹805.
 
+Month records (`plpMonths.ts`): a new month's Table 1 is blank. Staff details (name,
+post, bank account, bank name, IFSC, mobile) are copied from the nearest earlier month.
+Payments are never copied; they are recalculated from the new month's figures.
+
 Open questions:
 - Percentages from 30.01 to 30.99 pay ₹0 (the slab starts at 31, not 30).
 - Achievement above 100 % is not capped; it simply falls in the top slab.

@@ -35,31 +35,47 @@ callbacks.
 |---|---|
 | `plp_draft`, `att_draft`, `yog_draft` | JSON state of the module being edited |
 | `ss_report_history` | Up to 20 `{ id, type, title, subtitle, period, generatedAt, snapshot }`; `snapshot` is the module state as a JSON string |
+| `plp_months` | PLP records per month, `{ "YYYY-MM": PlpState }` (v3). A new month copies staff details from the nearest earlier record; targets start blank. |
 
 Every load passes through `normalizePlp` / `normalizeAtt` / `normalizeYoga`, which
 accept v1 data, repair malformed values and return a complete state. Attendance state
 carries `v: 2`; data without it is migrated (see CALCULATIONS.md).
 
-Preserved v1 behaviour: after a PDF is downloaded the report is added to history, and
-leaving the module clears its draft so the next report starts empty. Editing again
-before leaving cancels the clearing.
+After a PDF is downloaded the report is added to history. For attendance and yoga,
+leaving the module then clears its draft so the next report starts empty (v1
+behaviour); editing again before leaving cancels that. PLP keeps its month records,
+because they feed the next month's staff list.
 
 ## Documents, PDF and print
 
-Documents are fixed-pixel A4 pages (portrait 794 px, landscape 1122 px wide at
-96 dpi), styled in `styles/documents.css` and ported from v1.
+Documents are lists of sections (`src/documents/PagedDocument.tsx`): blocks that never
+split and tables that split between rows. An off-screen measuring pass renders every
+section at true A4 width and records heights; the pure `paginate()` function then
+assigns them to pages:
 
-- **Preview** — `DocFrame` scales the page to the available width with a CSS
-  transform and reserves the scaled height.
-- **PDF** — `export/pdf.ts` captures the off-screen full-size copy with html2canvas
-  and places the image on an A4 page with jsPDF. Image-based capture is what makes
-  Devanagari conjuncts render correctly without embedding fonts; the cost is
-  non-selectable text.
-- **Print** — print CSS hides everything except the export stage and an `@page`
-  rule for the module's orientation is injected just before `window.print()`.
-- html2canvas does not combine `writing-mode` with `transform` correctly. Rotated
-  text in the attendance sheet therefore uses absolutely positioned blocks with
-  swapped dimensions and `rotate(-90deg)`.
+- table headers repeat on continuation pages, and the totals row stays under the last row;
+- `keepWithNext` blocks (certification) move with what follows (signature);
+- the closing blocks never sit alone on a page — the table's last row moves with them.
+
+Each page is a fixed A4 element (794×1123 or 1123×794 CSS px) with its own 5 mm margin,
+styled in `styles/documents.css`. The same page elements are used three ways:
+
+- **Preview** — `DocViewer` stacks the pages, scaled to fit, with zoom and full screen.
+- **PDF** — `export/pdf.ts` captures each page with html2canvas (exact Devanagari
+  shaping), then `export/textLayer.ts` collects every word's box and jsPDF writes it as
+  invisible text with the embedded Mukta font. Copy and search therefore return the
+  original Unicode text. jsPDF embeds only the glyphs used.
+- **Print** — print CSS shows only the pages; an `@page` rule for the module's
+  orientation is always present, so Ctrl/Cmd+P prints correctly too.
+
+html2canvas does not combine `writing-mode` with `transform` correctly. Rotated text in
+the attendance sheet uses absolutely positioned blocks rotated `-90deg`; the text layer
+writes those runs at a 90° angle.
+
+## File names
+
+`export/filename.ts` transliterates Devanagari with `domain/transliterate.ts` (Hindi
+schwa deletion, nukta forms, month names in English) and keeps the result ASCII.
 
 ## Offline / PWA
 
@@ -71,9 +87,19 @@ cache-first.
 
 ## Design system
 
-`styles/app.css` defines tokens (colour, type, spacing, radius, shadow) and the
-components built on them: buttons, fields, sections, entry tables, metrics, error
-summary, toasts, dialog, workspace and home layouts. Palette: forest green
-`#1A5C38` on warm off-white; DM Sans for UI text with Noto Sans Devanagari as the
-Hindi fallback; Lora / Noto Serif Devanagari for headings. Motion is limited to
-short hover/focus transitions and is disabled under `prefers-reduced-motion`.
+"Jaipur sandstone", light only. `styles/app.css` defines the tokens (colour, type,
+spacing, radius, shadow, easing, ornament) and the components built on them.
+
+| Token | Value | Use |
+|---|---|---|
+| sand | `#EAD7BE` | page field |
+| chalk | `#FFF9F0` | working surfaces |
+| indigo | `#1F3470` | actions, headings |
+| madder | `#A02C24` | stamp, required marks (sparingly) |
+| haldi | `#D9A21B` | highlights, active nav |
+
+Type: Rozha One for the hero and page titles only; Mukta for all UI text (Devanagari
+and Latin). Ornament is inline SVG: a dabu block-print band, a jaali lattice texture
+and jharokha arches. The one orchestrated animation is the home hero (once per
+session, static under `prefers-reduced-motion`); elsewhere motion is limited to press
+feedback and short transitions. On phones the report actions move to a bottom bar.

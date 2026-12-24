@@ -33,11 +33,17 @@ Always review a generated document before submitting it.
 
 ## Features
 
-- Live A4 preview next to the form (stacked on small screens)
+- Live preview of the real A4 pages next to the form, with zoom, page jump and full screen
+- Long reports split across pages: table headers repeat, totals stay with the last row
+- PDFs with selectable, searchable and copyable text (Hindi and English)
+- PLP records kept per month; a new month starts with blank targets and the previous
+  month's staff and bank details, plus a "पिछले माह के कार्मिक विवरण कॉपी करें" button
+- File names in English letters, e.g. `PLP_AHWC_Khajuri_Bajar_March_2026.pdf`
+- Dates shown as DD/MM/YYYY on every device
 - Inline validation with an error list that jumps to each problem field
 - Auto-saved drafts; the last 20 downloaded reports can be reopened from the home page
-- Works offline after the first visit and can be installed as an app (PWA)
-- PDF, print and Excel output for every module
+- Undo after removing a staff row; Ctrl/Cmd+S downloads the PDF
+- Works offline after the first visit and installs as an app on Android, iOS and desktop
 
 ## Getting started
 
@@ -76,9 +82,11 @@ Serve over HTTPS so the service worker (offline mode) can register.
 ## Project layout
 
 ```
-src/domain/                   calculations and validation — pure, unit-tested
+src/domain/                   calculations, validation, month records, transliteration — pure, unit-tested
+src/documents/                A4 pagination (paginate.ts is pure and tested)
 src/storage/                  localStorage access, history
-src/export/                   PDF, Excel and file-name helpers
+src/export/                   PDF (image + text layer), Excel and file-name helpers
+src/assets/fonts/             Mukta TTF (OFL) embedded in PDFs for the text layer
 src/modules/{home,plp,attendance,yoga}/   pages and printable documents
 src/components/               shared UI (fields, dialogs, preview, workspace)
 src/styles/app.css            design tokens and UI styles
@@ -92,9 +100,10 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Known limitations
 
-- PDFs are images of the rendered page: text in them is not selectable or searchable.
-- A report that is taller than one A4 page is scaled down to fit a single PDF page
-  (printing does spread over several pages).
+- Each PDF page is an image with an invisible text layer on top. Text can be selected
+  and searched, but its highlight follows word boxes rather than exact glyph shapes.
+- The attendance sheet keeps the v1 row height (room for the longest status text),
+  so about three staff fit on each landscape page.
 - Only Hindi is available in the interface.
 - Data lives in one browser; there is no sync or backup between devices yet.
 
