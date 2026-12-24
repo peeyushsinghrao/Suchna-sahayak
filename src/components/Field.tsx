@@ -1,4 +1,6 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { CalendarDays } from "lucide-react";
+import { isoToUtc } from "@/domain/common";
 
 interface FieldShellProps {
   id: string;
@@ -67,4 +69,61 @@ export function TextAreaField({ id, label, required, optional, hint, error, clas
       <textarea id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, hint, error)} {...rest} />
     </FieldShell>
   );
+}
+
+/**
+ * Date input that always shows DD/MM/YYYY (native date inputs follow the device
+ * locale, e.g. MM/DD/YYYY). Typing is masked; the calendar button opens the
+ * browser's own date picker. Value in and out is ISO `YYYY-MM-DD` or "".
+ */
+export function DateField({ id, label, required, optional, hint, error, className, value, onChange, min }:
+  Common & { value: string; onChange: (iso: string) => void; min?: string }) {
+  const [text, setText] = useState(() => isoToText(value));
+  const [bad, setBad] = useState(false);
+  const native = useRef<HTMLInputElement>(null);
+  useEffect(() => { setText(isoToText(value)); setBad(false); }, [value]);
+
+  const commit = (t: string) => {
+    const iso = textToIso(t);
+    if (iso) { setBad(false); if (iso !== value) onChange(iso); }
+    else if (t === "") { setBad(false); if (value) onChange(""); }
+    else setBad(t.length === 10);
+  };
+  const onType = (raw: string) => {
+    const d = raw.replace(/\D/g, "").slice(0, 8);
+    const t = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+    setText(t);
+    if (t.length === 10 || t === "") commit(t);
+  };
+  const pick = () => {
+    const el = native.current;
+    if (!el) return;
+    try { el.showPicker(); } catch { el.focus(); el.click(); }
+  };
+  const msg = error ?? (bad ? "तिथि DD/MM/YYYY में लिखें, जैसे 05/03/2026" : undefined);
+  return (
+    <FieldShell {...{ id, label, required, optional, hint, error: msg, className }}>
+      <div className="date-field">
+        <input id={id} className="input" inputMode="numeric" placeholder="DD/MM/YYYY" autoComplete="off" value={text}
+          aria-invalid={msg ? true : undefined} aria-required={required || undefined} aria-describedby={hint || msg ? `${id}-msg` : undefined}
+          onChange={(e) => onType(e.target.value)} onBlur={() => commit(text)} />
+        <button type="button" className="date-field__pick" onClick={pick} aria-label={`${typeof label === "string" ? label : "तिथि"}: कैलेंडर खोलें`}>
+          <CalendarDays aria-hidden />
+        </button>
+        <input ref={native} type="date" className="date-field__native" tabIndex={-1} aria-hidden="true" value={value} min={min}
+          onChange={(e) => onChange(e.target.value)} />
+      </div>
+    </FieldShell>
+  );
+}
+
+function isoToText(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+}
+function textToIso(t: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t);
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  return isoToUtc(iso) === null ? null : iso;
 }

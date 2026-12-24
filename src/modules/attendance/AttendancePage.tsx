@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { CalendarOff, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { formatIsoDate, sanitizeDigits } from "@/domain/common";
 import {
@@ -6,14 +6,14 @@ import {
   monthGroups, normalizeAtt, removeStaff, summarizeStaff, validateAtt, valueFor, weekday, type AttState, type AttValue,
 } from "@/domain/attendance";
 import { attendanceSheet } from "@/export/sheets";
-import { safeFileName } from "@/export/filename";
+import { fileDate, safeFileName } from "@/export/filename";
 import { useDraft } from "@/hooks/useDraft";
-import { ReportWorkspace } from "@/components/ReportWorkspace";
+import { ReportWorkspace, type Step } from "@/components/ReportWorkspace";
 import { Section } from "@/components/Section";
-import { TextAreaField, TextField } from "@/components/Field";
+import { DateField, TextAreaField, TextField } from "@/components/Field";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { AttendanceDocument } from "./AttendanceDocument";
+import { attendanceSections } from "./AttendanceDocument";
 
 const create = () => createAttState();
 const WEEKDAY = ["र", "सो", "मं", "बु", "गु", "शु", "श"];
@@ -24,6 +24,7 @@ export function AttendancePage() {
   const notify = useToast();
   const confirm = useConfirm();
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const docState = useDeferredValue(s);
 
   const range = dateRange(s.fromDate, s.toDate);
   const dates = range.ok ? range.dates : [];
@@ -71,6 +72,18 @@ export function AttendancePage() {
     if (ok) set("attendance", {});
   };
 
+  const removeRow = (i: number) => {
+    const before = s;
+    setState((p) => removeStaff(p, i));
+    notify(`${s.staff[i].naam || `कार्मिक ${i + 1}`} हटाया गया`, "info", { label: "वापस लाएँ", onClick: () => setState(before) });
+  };
+
+  const steps: Step[] = [
+    { id: "att-info", label: "पत्रक विवरण", state: s.office.trim() && dates.length ? "done" : "todo", fields: ["att-office", "att-from", "att-to"] },
+    { id: "att-grid", label: "उपस्थिति", meta: dates.length ? `${dates.length} दिन, ${s.staff.length} कार्मिक` : undefined,
+      state: dates.length && s.staff.every((x) => x.naam.trim()) ? "done" : "todo", fields: [] },
+  ];
+
   const editor = (
     <>
       <Section id="att-info" title="पत्रक विवरण" description="कार्यालय, क्रमांक और उपस्थिति अवधि">
@@ -79,10 +92,10 @@ export function AttendancePage() {
             value={s.office} onChange={(e) => set("office", e.target.value)} error={errs["att-office"]} />
           <TextField id="att-kramank" label="क्रमांक" placeholder="123/2026" value={s.kramank} onChange={(e) => set("kramank", e.target.value)} />
           <TextField id="att-code" label="CODE No." inputMode="numeric" placeholder="4521" value={s.codeno} onChange={(e) => set("codeno", e.target.value)} />
-          <TextField id="att-date" label="दिनांक" type="date" value={s.date} onChange={(e) => set("date", e.target.value)} />
-          <TextField id="att-from" label="अवधि — From" required type="date" value={s.fromDate} onChange={(e) => setFrom(e.target.value)} error={errs["att-from"]} />
-          <TextField id="att-to" label="अवधि — To" required type="date" hint="अधिकतम 31 दिन" min={s.fromDate || undefined}
-            value={s.toDate} onChange={(e) => setTo(e.target.value)} error={errs["att-to"]} />
+          <DateField id="att-date" className="row-start" label="दिनांक" value={s.date} onChange={(v) => set("date", v)} />
+          <DateField id="att-from" label="अवधि — From" required value={s.fromDate} onChange={setFrom} error={errs["att-from"]} />
+          <DateField id="att-to" label="अवधि — To" required hint="अधिकतम 31 दिन" min={s.fromDate || undefined}
+            value={s.toDate} onChange={setTo} error={errs["att-to"]} />
           <TextAreaField id="att-note" className="span-all" label="नोट" optional rows={2} placeholder="दस्तावेज़ पर तालिका के नीचे छपेगा"
             value={s.note} onChange={(e) => set("note", e.target.value)} />
         </div>
@@ -153,7 +166,7 @@ export function AttendancePage() {
                         <td className="att-sum"><strong>{sum.clTotal}</strong></td>
                         <td>
                           <button type="button" className="btn btn--icon" disabled={s.staff.length <= 1}
-                            onClick={() => setState((p) => removeStaff(p, i))} aria-label={`${who} को हटाएँ`}><Trash2 aria-hidden /></button>
+                            onClick={() => removeRow(i)} aria-label={`${who} को हटाएँ`}><Trash2 aria-hidden /></button>
                         </td>
                       </tr>
                     );
@@ -177,22 +190,26 @@ export function AttendancePage() {
       module="att"
       eyebrow="Staff Attendance"
       title="कार्मिक उपस्थिति पत्रक"
-      description="अधिकतम 31 दिन की अवधि, माहवार शीर्षक और CL गणना — A4 लैंडस्केप PDF, प्रिंट और Excel।"
+      description="31 दिन तक का तिथिवार पत्रक, माहवार शीर्षक और CL गणना, A4 लैंडस्केप में।"
       orientation="landscape"
       layout="tabs"
       editor={editor}
-      document={<AttendanceDocument s={s} />}
+      sections={attendanceSections(docState)}
+      frameClass="doc-landscape"
+      steps={steps}
+      pdfTitle={() => `उपस्थिति पत्रक — ${s.office} — ${formatIsoDate(s.fromDate)} से ${formatIsoDate(s.toDate)}`}
+      resetMessage="इस फ़ॉर्म का सारा डेटा हटा दिया जाएगा। डाउनलोड हो चुकी रिपोर्ट ‘हाल की रिपोर्ट’ में बनी रहेंगी।"
+      onExported={draft.markExported}
       validate={() => validateAtt(s)}
       onValidated={(list) => setErrs(Object.fromEntries(list.map((e) => [e.field, e.message])))}
-      pdfFileName={() => safeFileName(["Attendance", s.office, s.fromDate, s.toDate], "pdf")}
-      excel={() => ({ ...attendanceSheet(s), fileName: safeFileName(["Attendance", s.office, s.fromDate, s.toDate], "xlsx") })}
+      pdfFileName={() => safeFileName(["Attendance", s.office, fileDate(s.fromDate), "to", fileDate(s.toDate)], "pdf")}
+      excel={() => ({ ...attendanceSheet(s), fileName: safeFileName(["Attendance", s.office, fileDate(s.fromDate), "to", fileDate(s.toDate)], "xlsx") })}
       historyEntry={() => ({
         title: "उपस्थिति पत्रक", subtitle: s.office,
         period: `${formatIsoDate(s.fromDate)} – ${formatIsoDate(s.toDate)}`, snapshot: JSON.stringify(s),
       })}
       restored={draft.restored}
       saveFailed={draft.saveFailed}
-      markExported={draft.markExported}
       reset={draft.reset}
     />
   );

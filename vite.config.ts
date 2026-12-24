@@ -22,7 +22,7 @@ function serviceWorker(): Plugin {
     generateBundle(_options, bundle) {
       // .woff duplicates are skipped: every browser with service workers uses .woff2.
       const files = Object.keys(bundle).filter((f) => !f.endsWith(".map") && !f.endsWith(".woff"));
-      const assets = [...new Set(["", "index.html", "manifest.json", "favicon.svg", ...files])];
+      const assets = [...new Set(["", "index.html", "manifest.json", "favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", ...files])];
       const version = hash(files.sort().join("|"));
       const template = fs.readFileSync(path.resolve(import.meta.dirname, "src/sw-template.js"), "utf8");
       this.emitFile({

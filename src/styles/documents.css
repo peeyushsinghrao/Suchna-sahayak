@@ -16,8 +16,19 @@
 .doc-sheet *, .doc-sheet *::before, .doc-sheet *::after { box-sizing: border-box; }
 .doc-sheet table { border-collapse: collapse; }
 
-/* ---------- Portrait page (PLP, Yoga) ---------- */
-.doc-portrait { width: 794px; padding: 12px; border: 2px solid #000; border-radius: 2px; font-size: 9pt; }
+/* ---------- A4 pages ---------- */
+/* Each page is exactly A4 with a 5 mm white margin, so print and PDF never
+   depend on printer margins. Content is split across pages by PagedDocument. */
+.doc-page { position: relative; background: #fff; padding: 19px; box-sizing: border-box; overflow: hidden; }
+.doc-page--portrait { width: 794px; height: 1123px; }
+.doc-page--landscape { width: 1123px; height: 794px; }
+.doc-page--auto { height: auto; }
+.doc-page__number { position: absolute; right: 22px; bottom: 6px; font: 7pt "Noto Sans Devanagari", sans-serif; color: #555; }
+.doc-flow { display: flow-root; }
+.doc-measure { position: absolute; left: 0; top: 0; visibility: hidden; }
+
+/* ---------- Portrait document (PLP, Yoga) ---------- */
+.doc-portrait { padding: 12px; border: 2px solid #000; border-radius: 2px; font-size: 9pt; }
 
 /* PLP */
 .doc-header { border-bottom: 3px double #000; padding: 8px 0 10px; text-align: center; margin-bottom: 8px; }
@@ -66,7 +77,7 @@
 
 /* ---------- Landscape page (Staff attendance) ---------- */
 .doc-landscape {
-  width: 1122px; min-height: 794px; padding: 12px; font-size: 8pt;
+  padding: 12px; font-size: 8pt;
   font-family: "Noto Sans Devanagari", "Noto Serif Devanagari", sans-serif;
 }
 .att-doc-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px; }
@@ -118,6 +129,9 @@
 .att-c-leave { background: #f3e5f5; color: #6a1b9a; }
 
 @media print {
-  .doc-sheet { box-shadow: none !important; }
-  .doc-sheet tr { break-inside: avoid; }
+  .doc-page { box-shadow: none !important; break-after: page; }
+  .doc-page:last-child { break-after: auto; }
 }
+
+/* Long names and bank names wrap instead of overflowing their cells. */
+.doc-table td.wrap, .att-table td.name, .yog-doc-table td.name { overflow-wrap: anywhere; word-break: break-word; }

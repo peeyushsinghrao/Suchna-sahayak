@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { HINDI_MONTHS, formatRupees, sanitizeDecimal } from "@/domain/common";
 import {
@@ -8,10 +8,11 @@ import {
 import { yogaSheet } from "@/export/sheets";
 import { safeFileName } from "@/export/filename";
 import { useDraft } from "@/hooks/useDraft";
-import { ReportWorkspace } from "@/components/ReportWorkspace";
+import { ReportWorkspace, type Step } from "@/components/ReportWorkspace";
+import { useToast } from "@/components/Toast";
 import { Section } from "@/components/Section";
-import { SelectField, TextField } from "@/components/Field";
-import { YogaDocument } from "./YogaDocument";
+import { DateField, SelectField, TextField } from "@/components/Field";
+import { yogaSections } from "./YogaDocument";
 
 const create = () => createYogaState();
 
@@ -28,6 +29,8 @@ export function YogaPage() {
   const draft = useDraft<YogaState>("yog", normalizeYoga, create);
   const { state: s, setState } = draft;
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const docState = useDeferredValue(s);
+  const notify = useToast();
 
   const set = <K extends keyof YogaState>(k: K, v: YogaState[K]) => setState((p) => ({ ...p, [k]: v }));
   const setRow = (i: number, patch: Partial<YogaInstructor>) =>
@@ -37,6 +40,21 @@ export function YogaPage() {
     requestAnimationFrame(() => document.getElementById(`yog-r${s.rows.length}-naam`)?.focus());
   };
 
+  const removeRow = (i: number) => {
+    const removed = s.rows[i];
+    setState((p) => ({ ...p, rows: p.rows.filter((_, j) => j !== i) }));
+    notify(`प्रशिक्षक ${i + 1}${removed.naam ? ` (${removed.naam})` : ""} हटाया गया`, "info", {
+      label: "वापस लाएँ",
+      onClick: () => setState((p) => ({ ...p, rows: [...p.rows.slice(0, i), removed, ...p.rows.slice(i)] })),
+    });
+  };
+
+  const named = s.rows.filter((r) => r.naam.trim()).length;
+  const steps: Step[] = [
+    { id: "yog-info", label: "रिपोर्ट विवरण", state: s.centerName.trim() && s.date ? "done" : "todo", fields: ["yog-center", "yog-date"] },
+    { id: "yog-rows", label: "प्रशिक्षक", meta: `${named}/${s.rows.length}`, state: named === s.rows.length ? "done" : "todo", fields: ["yog-r"] },
+  ];
+
   const editor = (
     <>
       <Section id="yog-info" title="रिपोर्ट विवरण" description="केंद्र और माह की जानकारी">
@@ -45,7 +63,7 @@ export function YogaPage() {
             hint="दस्तावेज़ पर ‘कार्यालय — आयुष्मान आरोग्य मंदिर राजकीय …’ के बाद छपेगा"
             value={s.centerName} onChange={(e) => set("centerName", e.target.value)} error={errs["yog-center"]} />
           <TextField id="yog-kramank" label="क्रमांक" optional placeholder="123/2026" value={s.kramank} onChange={(e) => set("kramank", e.target.value)} />
-          <TextField id="yog-date" label="दिनांक" required type="date" value={s.date} onChange={(e) => set("date", e.target.value)} error={errs["yog-date"]} />
+          <DateField id="yog-date" label="दिनांक" required value={s.date} onChange={(v) => set("date", v)} error={errs["yog-date"]} />
           <SelectField id="yog-month" label="माह" value={s.monthEnc} onChange={(e) => set("monthEnc", Number(e.target.value))}>
             {monthOptions(s.monthEnc).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </SelectField>
@@ -108,7 +126,7 @@ export function YogaPage() {
                     </td>
                     <td style={{ width: 40 }}>
                       <button type="button" className="btn btn--icon" disabled={s.rows.length <= 1}
-                        onClick={() => setState((p) => ({ ...p, rows: p.rows.filter((_, j) => j !== i) }))}
+                        onClick={() => removeRow(i)}
                         aria-label={`प्रशिक्षक ${i + 1} हटाएँ`}><Trash2 aria-hidden /></button>
                     </td>
                   </tr>
@@ -127,11 +145,16 @@ export function YogaPage() {
       module="yog"
       eyebrow="Yoga Instructor"
       title="योग प्रशिक्षक मानदेय उपस्थिति पत्रक"
-      description="घंटों के आधार पर मानदेय की स्वचालित गणना, पुरुष/महिला सीमा सहित — A4 पोर्ट्रेट PDF, प्रिंट और Excel।"
+      description="घंटों के आधार पर मानदेय की स्वचालित गणना, पुरुष/महिला सीमा सहित, A4 पोर्ट्रेट में।"
       orientation="portrait"
       layout="split"
       editor={editor}
-      document={<YogaDocument s={s} />}
+      sections={yogaSections(docState)}
+      frameClass="doc-portrait"
+      steps={steps}
+      pdfTitle={() => `योग प्रशिक्षक मानदेय — ${s.centerName} — ${monthLabel(s.monthEnc)}`}
+      resetMessage="इस फ़ॉर्म का सारा डेटा हटा दिया जाएगा। डाउनलोड हो चुकी रिपोर्ट ‘हाल की रिपोर्ट’ में बनी रहेंगी।"
+      onExported={draft.markExported}
       validate={() => validateYoga(s)}
       onValidated={(list) => setErrs(Object.fromEntries(list.map((e) => [e.field, e.message])))}
       pdfFileName={() => safeFileName(fileParts, "pdf")}
@@ -139,7 +162,6 @@ export function YogaPage() {
       historyEntry={() => ({ title: "योग प्रशिक्षक रिपोर्ट", subtitle: s.centerName, period: monthLabel(s.monthEnc), snapshot: JSON.stringify(s) })}
       restored={draft.restored}
       saveFailed={draft.saveFailed}
-      markExported={draft.markExported}
       reset={draft.reset}
     />
   );
