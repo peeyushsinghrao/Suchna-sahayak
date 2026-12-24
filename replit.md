@@ -1,64 +1,40 @@
 # Soochna Sahayak — सूचना सहायक
 
-Smart government office assistant for the Ayurveda Department, Government of Rajasthan. Generates official A4 PDFs and Excel exports for three modules: PLP Report, Staff Attendance, and Yoga Instructor Honorarium.
+Client-side app that produces A4 PDF, print and Excel output for three AHWC office
+reports: PLP, staff attendance, yoga instructor honorarium. See README.md.
 
-## Run & Operate
+## Run & operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-
-## Stack
-
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- Frontend: React + Vite + Tailwind CSS v4 + tw-animate-css
-- Fonts: Lora (display), DM Sans (body), JetBrains Mono, Noto Sans/Serif Devanagari (Hindi)
-- PDF: html2pdf.js (PLP + Yoga, portrait A4), html2canvas + jsPDF (Attendance, landscape A4)
-- Excel: SheetJS (xlsx)
-- Storage: localStorage only — 100% client-side, no backend calls
-- PWA: Service Worker + Web App Manifest
+- `pnpm dev` — dev server (Replit workflow sets PORT=3000, BASE_PATH=/)
+- `pnpm check` — typecheck + unit tests + production build
+- Production build: `artifacts/soochna-sahayak/dist/public` (static)
 
 ## Where things live
 
-- `artifacts/soochna-sahayak/` — main React+Vite app
-- `artifacts/soochna-sahayak/src/App.tsx` — HTML skeleton for all 4 screens (home + 3 panels)
-- `artifacts/soochna-sahayak/src/index.css` — Warm Parchment design system
-- `artifacts/soochna-sahayak/src/web-portal.css` — document and print styles
-- `artifacts/soochna-sahayak/public/web-portal.js` — ALL business logic (PLP, Attendance, Yoga)
-- `artifacts/soochna-sahayak/public/sw.js` — PWA service worker
-- `artifacts/soochna-sahayak/public/manifest.json` — PWA manifest
+- `src/domain/` — calculations and validation (pure, tested). Rules: docs/CALCULATIONS.md
+- `src/modules/*` — pages (`…Page.tsx`) and printable documents (`…Document.tsx`)
+- `src/components/ReportWorkspace.tsx` — shared header/actions/validation/preview/export
+- `src/styles/app.css` (UI tokens) and `src/styles/documents.css` (official layouts)
+- `src/sw-template.js` — service worker; precache list injected by vite.config.ts
 
-## Architecture decisions
+## Decisions
 
-- **No backend** — app is 100% client-side; localStorage for drafts + history; no API calls
-- **Static JS IIFE pattern** — web-portal.js is in /public (NOT processed by Vite), loaded via CDN chain; each module is a self-contained IIFE
-- **CDN chain** — html2canvas → jsPDF → html2pdf.js → xlsx → web-portal.js (sequential loading)
-- **Event delegation** — all table events use delegated listeners on the panel container, not individual cells
-- **Theme always forced light** — `data-theme=light` set in both App.tsx useEffect and web-portal.js IIFE
-- **Two PDF strategies** — PLP/Yoga use html2pdf.js (DOM-based, portrait); Attendance uses html2canvas+jsPDF (image-based, landscape A4 at 1122×794px)
-
-## Product
-
-- **Module 1 — PLP Report**: 10 fixed performance indicators (OPD, प्रकृति परीक्षण, उच्च रक्तचाप, मधुमेह, Sickle Cell, IEC/BCC, गृह भ्रमण, आयुष्मान कार्ड, CBAC, PMMVY), auto payment calculation (PAD_BASE: AMO=5000, नर्स/कम्पा=2000, ANM=2000, ASHA=1000), dynamic staff table, PDF + Excel
-- **Module 2 — Staff Attendance**: Date-range based (max 31 days), auto month-split headers, 13 attendance options, CL counting, landscape A4 PDF with html2canvas
-- **Module 3 — Yoga Instructor**: Male cap ₹8000, female cap ₹5000, ₹250/hr, IEC max 2 hrs (male only), auto month days calculation, PDF + Excel
+- No backend; localStorage only, keys unchanged from v1 (`plp_draft`, `att_draft`,
+  `yog_draft`, `ss_report_history`). Loads go through `normalize…` functions.
+- PDF = html2canvas capture of an off-screen full-size copy + jsPDF (Devanagari-safe).
+- Libraries and fonts are bundled npm packages (no CDN); PDF/Excel code is lazy-loaded.
+- Do not change calculation rules without a cited source and tests.
 
 ## User preferences
 
-- Creator credit: Peeyush Singh Rao, AAO Grade II — shown in all panel footers
-- Design: "Warm Parchment" — forest green #1A5C38, parchment #FAFAF5, Lora serif headers
-- All 3 modules must be fully active (no "Coming Soon")
-- No upside-down vertical text in Hindi headers — use 180deg rotation for readability
+- Creator credit in the footer: Peeyush Singh Rao, Assistant Accounts Officer Grade II
+- Palette: forest green #1A5C38 on warm off-white; Lora headings
+- All three modules active
 
 ## Gotchas
 
-- web-portal.js is a static public asset — edits take effect on page refresh, NOT on Vite HMR
-- CDN libraries must finish loading before web-portal.js runs; the sequential chain handles this
-- Attendance PDF scales the 1122×794px doc page to A4 using a CSS transform — must be reset to `none` before html2canvas capture
-- For Hindi text in PDFs, always force Noto Sans/Serif Devanagari on all elements before capture, wait for `document.fonts.ready` + 1500ms timeout
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- html2canvas mishandles `writing-mode` + `transform`: rotated attendance text uses
+  absolutely positioned blocks with swapped dimensions and `rotate(-90deg)`.
+- Attendance keys are `"<staffIndex>_<YYYY-MM-DD>"` (real calendar date, `v: 2`);
+  v1 keys were UTC-shifted and are migrated by `migrateV1Keys`.
+- Headless Chromium on Linux drops non-ASCII download names; real browsers keep them.

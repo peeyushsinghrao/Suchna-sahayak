@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is wrong in the app or in a generated document
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not include real names, account numbers or mobile numbers. Use made-up values."
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [PLP report, Staff attendance, Yoga instructor, Home / recent reports, Install / offline, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open PLP report\n2. Enter target 80 and achievement 40 for OPD\n3. ..."
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "e.g. Android 14, Chrome 131 / Windows 11, Edge"
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or the generated PDF/Excel (with dummy data)
