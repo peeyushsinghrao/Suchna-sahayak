@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DRAFT_KEY, readJson, removeKey, writeJson, type ModuleId } from "@/storage/local";
+import { DRAFT_KEY, DRAFT_META_KEY, readJson, removeKey, writeJson, type ModuleId } from "@/storage/local";
 
 /**
  * Module state that auto-saves to localStorage.
@@ -23,8 +23,14 @@ export function useDraft<T>(module: ModuleId, normalize: (raw: unknown) => T, cr
   const flush = useCallback(() => {
     if (!dirty.current) return;
     dirty.current = false;
-    setSaveFailed(!writeJson(key, latest.current));
-  }, [key]);
+    const ok = writeJson(key, latest.current);
+    setSaveFailed(!ok);
+    if (ok) {
+      const meta = (readJson(DRAFT_META_KEY) ?? {}) as Record<string, number>;
+      writeJson(DRAFT_META_KEY, { ...meta, [module]: Date.now() });
+      window.dispatchEvent(new CustomEvent("ss:draft-saved", { detail: module }));
+    }
+  }, [key, module]);
 
   const setState = useCallback((update: T | ((prev: T) => T)) => {
     setStateRaw((prev) => {

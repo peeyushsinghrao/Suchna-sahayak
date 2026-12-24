@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Check, Download, FilePlus2, FileSpreadsheet, Printer } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { AlertTriangle, ArrowLeft, Check, CloudCheck, Download, FilePlus2, FileSpreadsheet, Printer } from "lucide-react";
 import type { FieldError } from "@/domain/common";
 import { exportPagesToPdf } from "@/export/pdf";
 import { downloadSheet } from "@/export/excel";
@@ -11,6 +12,11 @@ import { DocViewer } from "./DocViewer";
 import { ErrorSummary } from "./ErrorSummary";
 import { useToast } from "./Toast";
 import { useConfirm } from "./ConfirmDialog";
+import { ProgressRing } from "./ProgressRing";
+import { ExportProgress, type ExportState } from "./ExportProgress";
+import { ease } from "./Motion";
+import { useFeedback } from "@/feedback/useFeedback";
+import { petalBurst } from "@/celebrate";
 
 export interface Step {
   /** Id of the editor section this step scrolls to. */
@@ -34,6 +40,8 @@ export interface ReportWorkspaceProps {
   sections: DocSection[];
   frameClass: string;
   steps: Step[];
+  /** Overall completion, 0–100. */
+  progress: number;
   validate: () => FieldError[];
   pdfFileName: () => string;
   /** Title stored in the PDF's document properties. */
@@ -62,6 +70,24 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   const [busy, setBusy] = useState<"pdf" | "excel" | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const doc = usePagedDocument(p.sections, p.orientation, p.frameClass);
+  const { cue } = useFeedback();
+  const pdfBtn = useRef<HTMLButtonElement>(null);
+  const [exporting, setExporting] = useState<ExportState | null>(null);
+  const [stamps, setStamps] = useState(0);
+  const clearStamp = useCallback(() => setStamps(0), []);
+  const [saved, setSaved] = useState(0);
+
+  // A small "saved" mark after each autosave of this module.
+  useEffect(() => {
+    const onSaved = (e: Event) => { if ((e as CustomEvent).detail === p.module) setSaved((n) => n + 1); };
+    window.addEventListener("ss:draft-saved", onSaved);
+    return () => window.removeEventListener("ss:draft-saved", onSaved);
+  }, [p.module]);
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(0), 1800);
+    return () => clearTimeout(t);
+  }, [saved]);
 
   // Runs once when the module opens; the ref keeps StrictMode from showing it twice.
   const announced = useRef(false);
@@ -95,6 +121,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       setView("edit");
       requestAnimationFrame(() => summaryRef.current?.focus());
       notify(`PDF से पहले ${errs.length} ${errs.length === 1 ? "त्रुटि" : "त्रुटियाँ"} ठीक करें`, "error");
+      cue("error");
       return false;
     }
     return true;
@@ -103,14 +130,28 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   const exportPdf = async () => {
     if (busy || !check() || !stageRef.current) return;
     setBusy("pdf");
+    cue("tick");
     try {
       const pages = [...stageRef.current.querySelectorAll<HTMLElement>("[data-doc-page]")];
-      await exportPagesToPdf(pages, { orientation: p.orientation, fileName: p.pdfFileName(), title: p.pdfTitle() });
+      setExporting({ total: pages.length, done: 0, thumbs: [] });
+      await exportPagesToPdf(pages, {
+        orientation: p.orientation, fileName: p.pdfFileName(), title: p.pdfTitle(),
+        onProgress: (done, total, thumb) => setExporting((x) => ({ total, done, thumbs: [...(x?.thumbs ?? []), thumb] })),
+      });
       addHistory({ type: p.module, ...p.historyEntry() });
       p.onExported?.();
-      notify(`PDF डाउनलोड हुई (${pages.length} ${pages.length === 1 ? "पृष्ठ" : "पृष्ठ"}) और ‘हाल की रिपोर्ट’ में सहेजी गई`, "success");
+      setExporting(null);
+      // The celebration: petals from the button, the stamp lands on the preview.
+      setView("preview");
+      setStamps((n) => n + 1);
+      void petalBurst(pdfBtn.current);
+      cue("success");
+      setTimeout(() => cue("stamp"), 380);
+      notify(`PDF डाउनलोड हुई (${pages.length} पृष्ठ) और ‘हाल की रिपोर्ट’ में सहेजी गई`, "success");
     } catch (err) {
       console.error("PDF export failed", err);
+      setExporting(null);
+      cue("error");
       notify("PDF नहीं बन सकी। पेज दोबारा लोड करके फिर से प्रयास करें।", "error");
     } finally {
       setBusy(null);
@@ -120,10 +161,12 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   const exportExcel = async () => {
     if (busy || !check()) return;
     setBusy("excel");
+    cue("tick");
     try {
       const spec = p.excel();
       await downloadSheet(spec.data, { fileName: spec.fileName, sheet: spec.sheet, columns: spec.columns, landscape: spec.landscape });
       notify("Excel फ़ाइल डाउनलोड हुई", "success");
+      cue("success");
     } catch (err) {
       console.error("Excel export failed", err);
       notify("Excel फ़ाइल नहीं बन सकी। फिर से प्रयास करें।", "error");
@@ -149,11 +192,19 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   // Ctrl/Cmd+S downloads the PDF instead of saving the web page.
   const exportRef = useRef(exportPdf);
   exportRef.current = exportPdf;
+  const stepsRef = useRef(p.steps);
+  stepsRef.current = p.steps;
+  const goToRef = useRef((id: string) => goToStep(id));
+  goToRef.current = (id: string) => goToStep(id);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         void exportRef.current();
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code)) {
+        const step = stepsRef.current[Number(e.code.slice(5)) - 1];
+        if (step) { e.preventDefault(); goToRef.current(step.id); }
       }
     };
     document.addEventListener("keydown", onKey);
@@ -171,10 +222,16 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
     }
   };
 
-  const goToStep = (id: string) => {
+  function goToStep(id: string) {
     setView("edit");
-    requestAnimationFrame(() => document.getElementById(`${id}-title`)?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
+    requestAnimationFrame(() => {
+      const section = document.getElementById(`${id}-title`)?.closest("section");
+      section?.scrollIntoView({ behavior: "smooth", block: "start" });
+      section?.classList.remove("section--flash");
+      void section?.offsetWidth;
+      section?.classList.add("section--flash");
+    });
+  }
 
   const split = p.layout === "split";
   const hasError = (s: Step) => errors.some((e) => s.fields.some((f) => e.field.startsWith(f)));
@@ -185,16 +242,20 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       <header className="page-head">
         <div className="page-head__title">
           <div className="eyebrow">{p.eyebrow}</div>
-          <h1 tabIndex={-1} id="page-title">{p.title}</h1>
+          <h1 tabIndex={-1} id="page-title" style={{ viewTransitionName: "page-title" }}>{p.title}</h1>
           <p>{p.description}</p>
         </div>
+        <div className="page-head__progress">
+          <ProgressRing value={p.progress} label="रिपोर्ट पूर्णता" />
+          <span>{p.progress === 100 ? "रिपोर्ट तैयार" : "रिपोर्ट पूर्णता"}</span>
+        </div>
         <div className="toolbar" role="toolbar" aria-label="रिपोर्ट क्रियाएँ">
-          <button type="button" className="btn btn--ghost" onClick={startNew}><FilePlus2 aria-hidden /> नई रिपोर्ट</button>
-          <button type="button" className="btn btn--secondary" onClick={print}><Printer aria-hidden /> प्रिंट</button>
+          <button type="button" className="btn btn--ghost" onClick={() => { cue("tick"); void startNew(); }}><FilePlus2 aria-hidden /> नई रिपोर्ट</button>
+          <button type="button" className="btn btn--secondary" onClick={() => { cue("tick"); void print(); }}><Printer aria-hidden /> प्रिंट</button>
           <button type="button" className="btn btn--secondary" onClick={exportExcel} disabled={busy !== null} aria-busy={busy === "excel"}>
             {busy === "excel" ? <span className="spinner" aria-hidden /> : <FileSpreadsheet aria-hidden />} Excel
           </button>
-          <button type="button" className="btn btn--primary" onClick={exportPdf} disabled={busy !== null} aria-busy={busy === "pdf"}
+          <button ref={pdfBtn} type="button" className="btn btn--primary" onClick={exportPdf} disabled={busy !== null} aria-busy={busy === "pdf"}
             title={`PDF डाउनलोड (${isMac ? "⌘" : "Ctrl"}+S)`}>
             {busy === "pdf" ? <span className="spinner" aria-hidden /> : <Download aria-hidden />}
             {busy === "pdf" ? "PDF बन रही है…" : "PDF डाउनलोड"}
@@ -202,27 +263,42 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
         </div>
       </header>
 
-      <nav className="steps" aria-label="रिपोर्ट के भाग">
-        {p.steps.map((s, i) => {
-          const state = attempted && hasError(s) ? "error" : s.state;
-          return (
-            <button key={s.id} type="button" className={`step step--${state}`} onClick={() => goToStep(s.id)}>
-              <span className="step__dot" aria-hidden>{state === "done" ? <Check /> : state === "error" ? <AlertTriangle /> : i + 1}</span>
-              {s.label}
-              {s.meta && <span className="step__meta">{s.meta}</span>}
-              <span className="visually-hidden">{state === "done" ? " — पूर्ण" : state === "error" ? " — त्रुटि" : " — अधूरा"}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <div className="steps-row">
+        <nav className="steps" aria-label="रिपोर्ट के भाग">
+          {p.steps.map((s, i) => {
+            const state = attempted && hasError(s) ? "error" : s.state;
+            return (
+              <button key={s.id} type="button" className={`step step--${state}`} onClick={() => goToStep(s.id)}
+                title={`Alt+${i + 1}`}>
+                <span key={state} className="step__dot" aria-hidden>{state === "done" ? <Check /> : state === "error" ? <AlertTriangle /> : i + 1}</span>
+                {s.label}
+                {s.meta && <span className="step__meta">{s.meta}</span>}
+                <span className="visually-hidden">{state === "done" ? " — पूर्ण" : state === "error" ? " — त्रुटि" : " — अधूरा"}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <AnimatePresence>
+          {saved > 0 && (
+            <m.span key="saved" className="saved-mark" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: ease.out }}>
+              <CloudCheck aria-hidden /> ड्राफ्ट सहेजा गया
+            </m.span>
+          )}
+        </AnimatePresence>
+      </div>
 
       <ErrorSummary ref={summaryRef} errors={errors} onFocusField={() => setView("edit")} />
 
       <div className={`view-switch ${split ? "workspace-switch--split" : ""}`} role="group" aria-label="दृश्य चुनें">
-        <button type="button" aria-pressed={view === "edit"} onClick={() => setView("edit")}>विवरण भरें</button>
-        <button type="button" aria-pressed={view === "preview"} onClick={() => setView("preview")}>
-          दस्तावेज़ प्रीव्यू{doc.pageCount > 1 ? ` (${doc.pageCount} पृष्ठ)` : ""}
-        </button>
+        {(["edit", "preview"] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+            {view === v && <m.span layoutId={`view-pill-${p.module}`} className="view-switch__pill" transition={{ type: "spring", duration: 0.4, bounce: 0.15 }} />}
+            <span className="view-switch__label">
+              {v === "edit" ? "विवरण भरें" : `दस्तावेज़ प्रीव्यू${doc.pageCount > 1 ? ` (${doc.pageCount} पृष्ठ)` : ""}`}
+            </span>
+          </button>
+        ))}
       </div>
 
       <div className={`workspace ${split ? "workspace--split" : ""}`} data-view={view}>
@@ -230,8 +306,13 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
         <div className="workspace__preview">
           <DocViewer orientation={p.orientation} pages={doc.renderPages()} pageCount={doc.pageCount}
             label={`दस्तावेज़ प्रीव्यू, A4 ${p.orientation === "portrait" ? "पोर्ट्रेट" : "लैंडस्केप"}`} />
+          <AnimatePresence>
+            {stamps > 0 && <SuccessStamp key={stamps} onDone={clearStamp} />}
+          </AnimatePresence>
         </div>
       </div>
+
+      <ExportProgress state={exporting} />
 
       {/* Full-size pages for PDF and printing, plus the measuring pass. */}
       <div className="export-stage" data-export-stage aria-hidden="true" inert ref={stageRef}>
@@ -239,5 +320,20 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
         {doc.renderPages()}
       </div>
     </div>
+  );
+}
+
+/** The madder "प्रमाणित" stamp that presses onto the preview after a download. */
+function SuccessStamp({ onDone }: { onDone: () => void }) {
+  useEffect(() => { const t = setTimeout(onDone, 2600); return () => clearTimeout(t); }, [onDone]);
+  return (
+    <m.div className="success-stamp" aria-hidden
+      initial={{ opacity: 0, scale: 1.9, rotate: -24, filter: "blur(6px)" }}
+      animate={{ opacity: [0, 1, 0.92], scale: [1.9, 0.94, 1], rotate: -14, filter: "blur(0px)", transition: { duration: 0.55, times: [0, 0.65, 1], ease: ease.out, delay: 0.25 } }}
+      exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.4 } }}>
+      <span className="success-stamp__ink" />
+      प्रमाणित
+      <small>PDF डाउनलोड</small>
+    </m.div>
   );
 }

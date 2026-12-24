@@ -103,3 +103,22 @@ and Latin). Ornament is inline SVG: a dabu block-print band, a jaali lattice tex
 and jharokha arches. The one orchestrated animation is the home hero (once per
 session, static under `prefers-reduced-motion`); elsewhere motion is limited to press
 feedback and short transitions. On phones the report actions move to a bottom bar.
+
+## Motion and feedback
+
+Rules (from the project's motion review): typing, keyboard shortcuts and attendance-cell
+edits stay instant or near-instant; spectacle is reserved for navigation, success and
+the home page. Only `transform`, `opacity` and `clip-path` animate. Reduced motion keeps
+fades and drops movement.
+
+| Layer | Tool |
+|---|---|
+| Route changes, shared title morph | View Transitions API (`hooks/useHashRoute.ts`) |
+| Enter/exit, layout (lists, nav underline, view switch, toasts) | Motion (`components/Motion.tsx`; features load in a separate chunk) |
+| Home scroll story and parallax | GSAP + ScrollTrigger, imported on demand in `modules/home/HowItWorks.tsx` |
+| Rolling totals | NumberFlow (`components/NumberRoll.tsx`) |
+| PDF celebration | canvas-confetti (lazy) in `celebrate.ts`, stamp in `ReportWorkspace.tsx` |
+| Sounds and vibration | WebAudio synth `feedback/sound.ts`, `feedback/haptics.ts`; preference `ss_sound` (default off) |
+
+Report pages are code-split and preloaded when the browser is idle; the service worker
+precaches every chunk, so offline use is unchanged.

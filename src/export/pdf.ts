@@ -58,7 +58,11 @@ function writeTextLayer(pdf: PdfDoc, runs: TextRun[]) {
 
 export async function exportPagesToPdf(
   pages: HTMLElement[],
-  { orientation, fileName, title }: { orientation: Orientation; fileName: string; title: string },
+  { orientation, fileName, title, onProgress }: {
+    orientation: Orientation; fileName: string; title: string;
+    /** Called after each page is captured, with a small thumbnail of it. */
+    onProgress?: (done: number, total: number, thumbnail: string) => void;
+  },
 ): Promise<void> {
   if (!pages.length) throw new Error("No pages to export");
   const [{ default: html2canvas }, { jsPDF }, font] = await Promise.all([import("html2canvas"), import("jspdf"), loadTextFont()]);
@@ -90,6 +94,13 @@ export async function exportPagesToPdf(
     });
     if (i > 0) pdf.addPage("a4", orientation);
     pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pageW, pageH, undefined, "FAST");
+    if (onProgress) {
+      const thumb = document.createElement("canvas");
+      thumb.width = 120;
+      thumb.height = Math.round((120 * canvas.height) / canvas.width);
+      thumb.getContext("2d")?.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+      onProgress(i + 1, pages.length, thumb.toDataURL("image/jpeg", 0.7));
+    }
     canvas.width = canvas.height = 0; // free memory early on phones
     writeTextLayer(pdf, runs);
   }

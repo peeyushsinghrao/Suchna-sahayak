@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { HoldButton } from "./HoldButton";
 
 interface ConfirmOptions { title: string; message: string; confirmLabel: string; danger?: boolean }
 type Confirm = (opts: ConfirmOptions) => Promise<boolean>;
@@ -39,9 +40,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </div>
             <div className="dialog__actions">
               <button type="button" className="btn btn--secondary" onClick={() => close(false)} autoFocus>रद्द करें</button>
-              <button type="button" className={`btn ${opts.danger ? "btn--danger" : "btn--primary"}`} onClick={() => close(true)}>
-                {opts.confirmLabel}
-              </button>
+              {opts.danger ? (
+                <HoldButton className="btn--danger-solid" onConfirm={() => close(true)}>दबाकर रखें: {opts.confirmLabel}</HoldButton>
+              ) : (
+                <button type="button" className="btn btn--primary" onClick={() => close(true)}>{opts.confirmLabel}</button>
+              )}
             </div>
           </>
         )}

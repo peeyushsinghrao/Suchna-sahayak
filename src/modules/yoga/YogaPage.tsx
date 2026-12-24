@@ -1,4 +1,8 @@
 import { useDeferredValue, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { NumberRoll } from "@/components/NumberRoll";
+import { yogaProgress } from "@/domain/progress";
+import { useListKeys } from "@/hooks/useStableKeys";
 import { Plus, Trash2 } from "lucide-react";
 import { HINDI_MONTHS, formatRupees, sanitizeDecimal } from "@/domain/common";
 import {
@@ -30,6 +34,8 @@ export function YogaPage() {
   const { state: s, setState } = draft;
   const [errs, setErrs] = useState<Record<string, string>>({});
   const docState = useDeferredValue(s);
+  const rowKeysList = useListKeys(s.rows.length);
+  const rowKeys = rowKeysList.keys;
   const notify = useToast();
 
   const set = <K extends keyof YogaState>(k: K, v: YogaState[K]) => setState((p) => ({ ...p, [k]: v }));
@@ -42,10 +48,11 @@ export function YogaPage() {
 
   const removeRow = (i: number) => {
     const removed = s.rows[i];
+    rowKeysList.remove(i);
     setState((p) => ({ ...p, rows: p.rows.filter((_, j) => j !== i) }));
     notify(`प्रशिक्षक ${i + 1}${removed.naam ? ` (${removed.naam})` : ""} हटाया गया`, "info", {
       label: "वापस लाएँ",
-      onClick: () => setState((p) => ({ ...p, rows: [...p.rows.slice(0, i), removed, ...p.rows.slice(i)] })),
+      onClick: () => { rowKeysList.insert(i); setState((p) => ({ ...p, rows: [...p.rows.slice(0, i), removed, ...p.rows.slice(i)] })); },
     });
   };
 
@@ -74,7 +81,7 @@ export function YogaPage() {
         description={`दर ₹${YOGA_RATE_PER_HOUR}/घंटा · अधिकतम पुरुष ${formatRupees(YOGA_CAP.पुरुष)}, महिला ${formatRupees(YOGA_CAP.महिला)} · IEC अधिकतम ${YOGA_MAX_IEC_HOURS_MALE} घंटे (केवल पुरुष)`}
         footer={<>
           <button type="button" className="btn btn--secondary" onClick={addRow}><Plus aria-hidden /> प्रशिक्षक जोड़ें</button>
-          <span className="muted" style={{ marginLeft: "auto", alignSelf: "center", fontWeight: 600 }}>कुल भुगतान: <span className="num">{formatRupees(yogaTotal(s))}</span></span>
+          <span className="muted" style={{ marginLeft: "auto", alignSelf: "center", fontWeight: 600 }}>कुल भुगतान: <span className="num"><NumberRoll value={yogaTotal(s)} /></span></span>
         </>}>
         <div className="table-scroll">
           <table className="entry-table">
@@ -87,12 +94,13 @@ export function YogaPage() {
               </tr>
             </thead>
             <tbody>
+              <AnimatePresence initial={false}>
               {s.rows.map((r, i) => {
                 const c = calcYogaRow(r, s.monthEnc);
                 const female = r.gender === "महिला";
                 const nameErr = errs[`yog-r${i}-naam`];
                 return (
-                  <tr key={i}>
+                  <m.tr key={rowKeys[i]} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10, transition: { duration: 0.18 } }}>
                     <td className="idx">{i + 1}</td>
                     <td style={{ minWidth: 160 }}>
                       <input id={`yog-r${i}-naam`} className="input" value={r.naam} placeholder="नाम" aria-label={`प्रशिक्षक ${i + 1} का नाम`}
@@ -129,9 +137,10 @@ export function YogaPage() {
                         onClick={() => removeRow(i)}
                         aria-label={`प्रशिक्षक ${i + 1} हटाएँ`}><Trash2 aria-hidden /></button>
                     </td>
-                  </tr>
+                  </m.tr>
                 );
               })}
+              </AnimatePresence>
             </tbody>
           </table>
         </div>
@@ -152,6 +161,7 @@ export function YogaPage() {
       sections={yogaSections(docState)}
       frameClass="doc-portrait"
       steps={steps}
+      progress={yogaProgress(s)}
       pdfTitle={() => `योग प्रशिक्षक मानदेय — ${s.centerName} — ${monthLabel(s.monthEnc)}`}
       resetMessage="इस फ़ॉर्म का सारा डेटा हटा दिया जाएगा। डाउनलोड हो चुकी रिपोर्ट ‘हाल की रिपोर्ट’ में बनी रहेंगी।"
       onExported={draft.markExported}

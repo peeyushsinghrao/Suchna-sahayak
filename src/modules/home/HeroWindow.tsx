@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import { m, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { useFeedback } from "@/feedback/useFeedback";
 import { HINDI_MONTHS } from "@/domain/common";
 
 const ROWS: [number, string, string][] = [[78, "100%", "₹500"], [64, "95%", "₹500"], [86, "60%", "₹375"], [58, "40%", "₹200"], [72, "80%", "₹500"], [52, "35%", "₹175"], [80, "100%", "₹500"]];
@@ -17,9 +19,21 @@ export function HeroWindow() {
     return true;
   });
   const now = new Date();
+  const reduce = useReducedMotion();
+  const { cue } = useFeedback();
+  const [press, setPress] = useState(0);
+  // The miniature page leans toward the pointer (fine pointers only).
+  const px = useMotionValue(0.5), py = useMotionValue(0.5);
+  const rx = useSpring(useTransform(py, [0, 1], [4, -4]), { stiffness: 120, damping: 16 });
+  const ry = useSpring(useTransform(px, [0, 1], [-4, 4]), { stiffness: 120, damping: 16 });
+  const onMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (reduce || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width); py.set((e.clientY - r.top) / r.height);
+  };
   return (
-    <div className={`hero__window ${play ? "hero--play" : ""}`} aria-hidden="true">
-      <svg className="jharokha" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid meet">
+    <div className={`hero__window ${play ? "hero--play" : ""}`} onMouseMove={onMove} onMouseLeave={() => { px.set(0.5); py.set(0.5); }}>
+      <svg className="jharokha" aria-hidden="true" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="jaali" width="22" height="22" patternUnits="userSpaceOnUse">
             <path d="M11 1 21 11 11 21 1 11z M11 6 16 11 11 16 6 11z" fill="none" stroke="#1f3470" strokeOpacity=".22" strokeWidth="1" />
@@ -41,7 +55,7 @@ export function HeroWindow() {
         <rect x="8" y="572" width="484" height="5" fill="#d9a21b" />
       </svg>
 
-      <div className="mini">
+      <m.div className="mini" aria-hidden="true" style={{ rotateX: rx, rotateY: ry, transformPerspective: 800 }}>
         <div className="mini__head">
           <b>मासिक प्रदर्शन रिपोर्ट (PLP)</b>
           <span>AHWC, {HINDI_MONTHS[now.getMonth()]} {now.getFullYear()}</span>
@@ -54,8 +68,11 @@ export function HeroWindow() {
           </div>
         ))}
         <div className="mini__total"><span>कुल</span><span>₹2,750</span></div>
-      </div>
-      <div className="stamp">प्रमाणित<small>AHWC</small></div>
+      </m.div>
+      <button type="button" key={press} className={`stamp ${press ? "stamp--again" : ""}`} aria-label="मुहर लगाएँ"
+        onClick={() => { setPress((n) => n + 1); cue("stamp"); }}>
+        प्रमाणित<small>AHWC</small>
+      </button>
     </div>
   );
 }

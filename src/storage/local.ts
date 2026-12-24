@@ -18,6 +18,9 @@ export const DRAFT_KEY: Record<ModuleId, string> = {
   yog: STORAGE_KEYS.yogDraft,
 };
 
+/** Last-saved time per module draft: { plp: epochMs, ... } (v3.1). */
+export const DRAFT_META_KEY = "ss_draft_meta";
+
 export function readJson(key: string): unknown {
   try {
     const raw = localStorage.getItem(key);

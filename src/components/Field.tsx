@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Check } from "lucide-react";
 import { isoToUtc } from "@/domain/common";
 
 interface FieldShellProps {
@@ -9,18 +9,21 @@ interface FieldShellProps {
   optional?: boolean;
   hint?: ReactNode;
   error?: string;
+  /** Shows a small check that draws in when the value is complete and valid. */
+  valid?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 /** Label + control + hint/error, wired up with the right ARIA attributes. */
-export function FieldShell({ id, label, required, optional, hint, error, className, children }: FieldShellProps) {
+export function FieldShell({ id, label, required, optional, hint, error, valid, className, children }: FieldShellProps) {
   return (
     <div className={`field ${className ?? ""}`}>
       <label className="field__label" htmlFor={id}>
         {label}
         {required && <span className="req" aria-hidden>*</span>}
         {optional && <span className="opt"> (वैकल्पिक)</span>}
+        {valid && !error && <span className="field__valid" aria-label="मान्य"><Check aria-hidden /></span>}
       </label>
       {children}
       {error ? (
@@ -36,9 +39,9 @@ const describedBy = (id: string, hint?: ReactNode, error?: string) => (hint || e
 
 type Common = Omit<FieldShellProps, "children">;
 
-export function TextField({ id, label, required, optional, hint, error, className, ...rest }: Common & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ id, label, required, optional, hint, error, valid, className, ...rest }: Common & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <FieldShell {...{ id, label, required, optional, hint, error, className }}>
+    <FieldShell {...{ id, label, required, optional, hint, error, valid, className }}>
       <input
         id={id}
         className={`input ${rest.type === "number" ? "num" : ""}`}

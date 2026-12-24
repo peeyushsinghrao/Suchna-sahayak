@@ -42,7 +42,12 @@ Always review a generated document before submitting it.
 - Dates shown as DD/MM/YYYY on every device
 - Inline validation with an error list that jumps to each problem field
 - Auto-saved drafts; the last 20 downloaded reports can be reopened from the home page
-- Undo after removing a staff row; Ctrl/Cmd+S downloads the PDF
+- Undo after removing a staff row; hold-to-confirm for clearing a report
+- Keyboard shortcuts (press `?`): Ctrl/Cmd+S for PDF, Ctrl/Cmd+P to print, Alt+1–3 to jump between parts
+- Motion throughout (page transitions, list enter/exit, rolling totals, a PDF progress panel
+  and a stamp-and-petals celebration), with `prefers-reduced-motion` respected everywhere
+- Optional soft sounds (off by default, header switch) and vibration feedback on phones
+- Home page: greeting, "continue where you left off" draft cards with progress
 - Works offline after the first visit and installs as an app on Android, iOS and desktop
 
 ## Getting started

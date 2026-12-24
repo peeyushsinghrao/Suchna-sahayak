@@ -1,4 +1,5 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
+import { attProgress } from "@/domain/progress";
 import { CalendarOff, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { formatIsoDate, sanitizeDigits } from "@/domain/common";
 import {
@@ -26,6 +27,10 @@ export function AttendancePage() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const docState = useDeferredValue(s);
 
+  // Only cells the user just changed animate: the last edited one, or the Sundays during a bulk mark.
+  const [lastCell, setLastCell] = useState("");
+  const [wave, setWave] = useState(false);
+  useEffect(() => { if (!wave) return; const t = setTimeout(() => setWave(false), 1200); return () => clearTimeout(t); }, [wave]);
   const range = dateRange(s.fromDate, s.toDate);
   const dates = range.ok ? range.dates : [];
 
@@ -36,12 +41,14 @@ export function AttendancePage() {
     if (clamped !== to) notify(`अधिकतम 31 दिन — To तिथि ${formatIsoDate(clamped)} कर दी गई`);
     set("toDate", clamped);
   };
-  const setCell = (i: number, iso: string, v: string) =>
+  const setCell = (i: number, iso: string, v: string) => {
+    setLastCell(attKey(i, iso));
     setState((p) => {
       const attendance = { ...p.attendance };
       if (v === ATT_PRESENT) delete attendance[attKey(i, iso)]; else attendance[attKey(i, iso)] = v;
       return { ...p, attendance };
     });
+  };
   const setStaff = (i: number, patch: Partial<AttState["staff"][number]>) =>
     setState((p) => ({ ...p, staff: p.staff.map((st, j) => (j === i ? { ...st, ...patch } : st)) }));
   const addStaff = () => {
@@ -54,6 +61,7 @@ export function AttendancePage() {
     if (!sundays.length) { notify("चुनी गई अवधि में कोई रविवार नहीं है"); return; }
     const targets = s.staff.flatMap((_, i) => sundays.filter((d) => valueFor(s, i, d) === ATT_PRESENT).map((d) => attKey(i, d)));
     if (!targets.length) { notify("सभी रविवार पहले से भरे हुए हैं"); return; }
+    setWave(true);
     setState((p) => {
       const attendance = { ...p.attendance };
       for (const k of targets) attendance[k] = "Day Off";
@@ -116,7 +124,7 @@ export function AttendancePage() {
               </div>
             </div>
             <div className="table-scroll">
-              <table className="att-grid">
+              <table className={`att-grid ${wave ? "att-grid--wave" : ""}`}>
                 <caption className="visually-hidden">कार्मिक उपस्थिति — तिथिवार</caption>
                 <thead>
                   <tr className="att-month">
@@ -145,12 +153,12 @@ export function AttendancePage() {
                           <input id={`att-s${i}-naam`} className="input" value={st.naam} placeholder={`${i + 1}. नाम / पद`}
                             aria-label={`कार्मिक ${i + 1} का नाम मय पद`} onChange={(e) => setStaff(i, { naam: e.target.value })} />
                         </th>
-                        {dates.map((d) => {
+                        {dates.map((d, col) => {
                           const v = valueFor(s, i, d) as AttValue;
                           return (
                             <td key={d}>
-                              <div className={`att-cell tone-${attTone(v)}`} title={`${who}, ${formatIsoDate(d)}: ${v}`}>
-                                <span aria-hidden>{ATT_SHORT[v] ?? v}</span>
+                              <div className={`att-cell tone-${attTone(v)}`} title={`${who}, ${formatIsoDate(d)}: ${v}`} style={{ ["--col" as string]: col }}>
+                                <span key={v} className={`att-cell__code ${lastCell === attKey(i, d) || (wave && weekday(d) === 0) ? "is-pop" : ""}`} aria-hidden>{ATT_SHORT[v] ?? v}</span>
                                 <select value={v} aria-label={`${who}, ${formatIsoDate(d)}`} onChange={(e) => setCell(i, d, e.target.value)}>
                                   {ATT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                 </select>
@@ -197,6 +205,7 @@ export function AttendancePage() {
       sections={attendanceSections(docState)}
       frameClass="doc-landscape"
       steps={steps}
+      progress={attProgress(s)}
       pdfTitle={() => `उपस्थिति पत्रक — ${s.office} — ${formatIsoDate(s.fromDate)} से ${formatIsoDate(s.toDate)}`}
       resetMessage="इस फ़ॉर्म का सारा डेटा हटा दिया जाएगा। डाउनलोड हो चुकी रिपोर्ट ‘हाल की रिपोर्ट’ में बनी रहेंगी।"
       onExported={draft.markExported}

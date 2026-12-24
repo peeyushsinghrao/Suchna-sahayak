@@ -1,4 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { NumberRoll } from "@/components/NumberRoll";
+import { listItem } from "@/components/Motion";
+import { plpProgress } from "@/domain/progress";
+import { useListKeys } from "@/hooks/useStableKeys";
 import { Copy, Plus, Trash2 } from "lucide-react";
 import { HINDI_MONTHS, formatRupees, isValidAccount, isValidIfsc, isValidMobile, sanitizeDecimal, sanitizeDigits } from "@/domain/common";
 import {
@@ -46,6 +51,8 @@ export function PlpPage() {
   const docSum = useMemo(() => summarizePlp(docState), [docState]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const key = monthKey(s.maah, s.varsh);
+  const staffKeysList = useListKeys(s.karmachari.length);
+  const staffKeys = staffKeysList.keys;
 
   // Keep this month's record in the month archive (it feeds next month's staff list).
   useEffect(() => {
@@ -83,10 +90,11 @@ export function PlpPage() {
   };
   const removeStaff = (i: number) => {
     const removed = s.karmachari[i];
+    staffKeysList.remove(i);
     setState((p) => ({ ...p, karmachari: p.karmachari.filter((_, j) => j !== i) }));
     notify(`कर्मचारी ${i + 1}${removed.naam ? ` (${removed.naam})` : ""} हटाया गया`, "info", {
       label: "वापस लाएँ",
-      onClick: () => setState((p) => ({ ...p, karmachari: [...p.karmachari.slice(0, i), removed, ...p.karmachari.slice(i)] })),
+      onClick: () => { staffKeysList.insert(i); setState((p) => ({ ...p, karmachari: [...p.karmachari.slice(0, i), removed, ...p.karmachari.slice(i)] })); },
     });
   };
 
@@ -148,13 +156,13 @@ export function PlpPage() {
         <div className="section__body" style={{ paddingBottom: 0 }}>
           <div className="metrics">
             <div className="metric"><div className="metric__label">कुल प्रोत्साहन राशि</div>
-              <div className="metric__value">{formatRupees(sum.totalAmount)}</div>
+              <div className="metric__value"><NumberRoll value={sum.totalAmount} /></div>
               <div className="metric__note">अधिकतम {formatRupees(PLP_MAX_TOTAL)}</div></div>
             <div className="metric"><div className="metric__label">प्रदर्शन</div>
-              <div className="metric__value">{sum.performancePct}%</div>
+              <div className="metric__value"><NumberRoll value={sum.performancePct} kind="percent" /></div>
               <div className="metric__note">कुल राशि ÷ ₹5,000</div></div>
             <div className="metric"><div className="metric__label">कुल कर्मचारी भुगतान</div>
-              <div className="metric__value">{formatRupees(sum.totalPayment)}</div>
+              <div className="metric__value"><NumberRoll value={sum.totalPayment} /></div>
               <div className="metric__note">{s.karmachari.length} कर्मचारी</div></div>
           </div>
         </div>
@@ -200,13 +208,15 @@ export function PlpPage() {
             भुगतान = प्रदर्शन % × आधार राशि ({PLP_DESIGNATIONS.map((d) => `${d} ₹${PLP_BASE_PAY[d]}`).join(", ")})
           </span>
         </>}>
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="staff-list">
+          <AnimatePresence initial={false}>
           {s.karmachari.map((k, i) => (
-            <fieldset key={i} className="staff-card">
+            <m.div key={staffKeys[i]} className="staff-list__item" {...listItem}>
+            <fieldset className="staff-card">
               <legend className="visually-hidden">कर्मचारी {i + 1}</legend>
               <div className="staff-card__head">
                 <span aria-hidden>कर्मचारी {i + 1}</span>
-                <span className="staff-card__pay num" title="भुगतान">{formatRupees(sum.payments[i])}</span>
+                <span className="staff-card__pay num" title="भुगतान"><NumberRoll value={sum.payments[i]} /></span>
                 {s.karmachari.length > 1 && (
                   <button type="button" className="btn btn--danger btn--sm" onClick={() => removeStaff(i)}>
                     <Trash2 aria-hidden /> हटाएँ<span className="visually-hidden"> कर्मचारी {i + 1}</span>
@@ -221,15 +231,20 @@ export function PlpPage() {
                   {PLP_DESIGNATIONS.map((d) => <option key={d} value={d}>{d}</option>)}
                 </SelectField>
                 <TextField id={`plp-k${i}-bank_khataa`} label="बैंक खाता संख्या" inputMode="numeric" value={k.bank_khataa}
-                  onChange={(e) => setStaff(i, "bank_khataa", sanitizeDigits(e.target.value, 20))} error={formatError(i, "bank_khataa")} />
+                  onChange={(e) => setStaff(i, "bank_khataa", sanitizeDigits(e.target.value, 20))} error={formatError(i, "bank_khataa")}
+                  valid={isValidAccount(k.bank_khataa)} />
                 <TextField id={`plp-k${i}-bank_naam`} label="बैंक का नाम" value={k.bank_naam} onChange={(e) => setStaff(i, "bank_naam", e.target.value)} />
                 <TextField id={`plp-k${i}-ifsc`} label="IFSC" placeholder="जैसे: SBIN0001234" maxLength={11} value={k.ifsc}
-                  onChange={(e) => setStaff(i, "ifsc", e.target.value.toUpperCase().replace(/\s/g, ""))} error={formatError(i, "ifsc")} />
+                  onChange={(e) => setStaff(i, "ifsc", e.target.value.toUpperCase().replace(/\s/g, ""))} error={formatError(i, "ifsc")}
+                  valid={isValidIfsc(k.ifsc)} />
                 <TextField id={`plp-k${i}-mobile`} label="मोबाइल" inputMode="tel" value={k.mobile}
-                  onChange={(e) => setStaff(i, "mobile", sanitizeDigits(e.target.value, 10))} error={formatError(i, "mobile")} />
+                  onChange={(e) => setStaff(i, "mobile", sanitizeDigits(e.target.value, 10))} error={formatError(i, "mobile")}
+                  valid={isValidMobile(k.mobile)} />
               </div>
             </fieldset>
+            </m.div>
           ))}
+          </AnimatePresence>
         </div>
       </Section>
     </>
@@ -248,6 +263,7 @@ export function PlpPage() {
       sections={plpSections(docState, docSum)}
       frameClass="doc-portrait"
       steps={steps}
+      progress={plpProgress(s)}
       validate={() => validatePlp(s)}
       onValidated={(list) => setErrs(Object.fromEntries(list.map((e) => [e.field, e.message])))}
       pdfFileName={() => safeFileName(fileParts, "pdf")}

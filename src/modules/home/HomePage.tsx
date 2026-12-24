@@ -1,4 +1,10 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { Greeting } from "./Greeting";
+import { DraftCards, readDrafts } from "./DraftCards";
+import { TiltLink } from "./TiltLink";
+import { HowItWorks } from "./HowItWorks";
+import { EmptyIllustration } from "./EmptyIllustration";
 import { BarChart3, CalendarCheck2, HeartPulse, ShieldCheck, Trash2 } from "lucide-react";
 import { HeroWindow } from "./HeroWindow";
 import { DRAFT_KEY, readJson, writeJson, type ModuleId } from "@/storage/local";
@@ -27,7 +33,11 @@ export function HomePage() {
   // Read after mount: a module that was just closed saves or clears its draft in its
   // unmount effect, which React runs before this page's effects.
   const [drafts, setDrafts] = useState<Record<ModuleId, boolean>>({ plp: false, att: false, yog: false });
-  useEffect(() => setDrafts({ plp: hasDraft("plp"), att: hasDraft("att"), yog: hasDraft("yog") }), []);
+  const [draftList, setDraftList] = useState<ReturnType<typeof readDrafts>>([]);
+  useEffect(() => {
+    setDrafts({ plp: hasDraft("plp"), att: hasDraft("att"), yog: hasDraft("yog") });
+    setDraftList(readDrafts());
+  }, []);
 
   const open = async (e: HistoryEntry) => {
     if (hasDraft(e.type)) {
@@ -60,7 +70,10 @@ export function HomePage() {
     <div className="page page--narrow">
       <section className="hero">
         <div className="hero__copy">
-          <h1 tabIndex={-1} id="page-title">सूचना सहायक</h1>
+          <Greeting history={history} drafts={draftList.length} />
+          <h1 tabIndex={-1} id="page-title" className="hero__title">
+            {["सूचना", "सहायक"].map((w, i) => <span key={w} className="hero__word" style={{ ["--w" as string]: i }}>{w}</span>)}
+          </h1>
           <p className="hero__lede">
             AHWC कार्यालय की मासिक रिपोर्ट <strong>फ़ॉर्म भरते ही तैयार</strong>: गणना अपने आप, दस्तावेज़ हूबहू सरकारी प्रारूप में,
             PDF, प्रिंट या Excel में।
@@ -73,9 +86,12 @@ export function HomePage() {
         <HeroWindow />
       </section>
 
+      <DraftCards drafts={draftList} />
+
       <div className="modules">
         {MODULES.map(({ id, title, en, desc, page, Icon }, i) => (
-          <a key={id} href={`#${id}`} className={`module ${i === 0 ? "module--lead" : ""}`}>
+          <TiltLink key={id} href={`#${id}`} index={i} className={`module ${i === 0 ? "module--lead" : ""}`}
+            onActivate={(el) => { const h = el.querySelector("h2"); if (h) h.style.viewTransitionName = "page-title"; }}>
             <span className="module__icon"><Icon aria-hidden /></span>
             <h2>{title}</h2>
             <div className="module__en">{en}</div>
@@ -85,9 +101,11 @@ export function HomePage() {
               {drafts[id] && <span className="pill draft-badge">ड्राफ्ट सहेजा है</span>}
             </div>
             <span className="module__cta">{drafts[id] ? "ड्राफ्ट जारी रखें" : "रिपोर्ट बनाएँ"}</span>
-          </a>
+          </TiltLink>
         ))}
       </div>
+
+      <HowItWorks />
 
       <section className="history" aria-labelledby="history-title">
         <div className="history__head">
@@ -95,11 +113,17 @@ export function HomePage() {
           <span className="muted" style={{ fontSize: 14 }}>हर PDF डाउनलोड यहाँ सहेजी जाती है (अंतिम 20), दोबारा खोलकर बदलाव करें</span>
         </div>
         {history.length === 0 ? (
-          <div className="empty-state">अभी कोई रिपोर्ट नहीं। PDF डाउनलोड करते ही रिपोर्ट यहाँ दिखेगी और दोबारा खोली जा सकेगी।</div>
+          <div className="empty-state">
+            <EmptyIllustration />
+            <p>अभी कोई रिपोर्ट नहीं। PDF डाउनलोड करते ही रिपोर्ट यहाँ दिखेगी और दोबारा खोली जा सकेगी।</p>
+          </div>
         ) : (
           <ul className="history-list">
-            {history.map((e) => (
-              <li key={e.id} className="history-item">
+            <AnimatePresence initial={false}>
+            {history.map((e, i) => (
+              <m.li key={e.id} className="history-item" layout
+                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: Math.min(i, 8) * 0.04 } }}
+                exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.25 } }}>
                 <span className="history-item__type">{TYPE_LABEL[e.type]}</span>
                 <div style={{ minWidth: 0 }}>
                   <div className="history-item__title">{e.title}{e.subtitle ? ` — ${e.subtitle}` : ""}</div>
@@ -112,8 +136,9 @@ export function HomePage() {
                   <button type="button" className="btn btn--secondary btn--sm" onClick={() => open(e)}>खोलें</button>
                   <button type="button" className="btn btn--icon" onClick={() => remove(e)} aria-label={`${e.title} ${e.subtitle} हटाएँ`}><Trash2 aria-hidden /></button>
                 </div>
-              </li>
+              </m.li>
             ))}
+            </AnimatePresence>
           </ul>
         )}
       </section>
