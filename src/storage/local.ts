@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   attDraft: "att_draft",
   yogDraft: "yog_draft",
   history: "ss_report_history",
+  /** PLP records per month: { "YYYY-MM": PlpState } (added in v3). */
+  plpMonths: "plp_months",
 } as const;
 
 export type ModuleId = "plp" | "att" | "yog";
