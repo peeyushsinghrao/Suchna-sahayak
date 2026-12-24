@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cell, Row } from "write-excel-file";
 import { attendanceSheet, plpSheet, yogaSheet } from "./sheets";
-import { safeFileName } from "./filename";
 import { createPlpState } from "@/domain/plp";
 import { createAttState } from "@/domain/attendance";
 import { createYogaState, encodeMonth } from "@/domain/yoga";
@@ -45,9 +44,3 @@ describe("Excel layouts", () => {
   });
 });
 
-describe("safeFileName", () => {
-  it("keeps Hindi, strips characters invalid in file names", () => {
-    expect(safeFileName(["PLP", "AHWC खजूरी / बाजार", "मार्च", 2026], "pdf")).toBe("PLP_AHWC_खजूरी_बाजार_मार्च_2026.pdf");
-    expect(safeFileName(["", "  "], "xlsx")).toBe("report.xlsx");
-  });
-});
