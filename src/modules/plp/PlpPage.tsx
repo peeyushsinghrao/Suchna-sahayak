@@ -152,7 +152,7 @@ export function PlpPage() {
       </Section>
 
       <Section id="plp-t1" title="तालिका 1 — लक्ष्य एवं प्राप्ति" flush
-        description="हर माह नए लक्ष्य व प्राप्ति भरें। प्रतिशत और राशि अपने आप गणना होती है।">
+        description="हर माह नए लक्ष्य व प्राप्ति भरें। प्रतिशत और राशि अपने आप गणना होती है। Enter दबाकर अगले खाने पर जाएँ।">
         <div className="section__body" style={{ paddingBottom: 0 }}>
           <div className="metrics">
             <div className="metric"><div className="metric__label">कुल प्रोत्साहन राशि</div>

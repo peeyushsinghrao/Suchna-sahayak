@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { AlertTriangle, ArrowLeft, Check, CloudCheck, Download, FilePlus2, FileSpreadsheet, Printer } from "lucide-react";
 import type { FieldError } from "@/domain/common";
@@ -211,6 +211,16 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  /** Enter in a text field moves to the next field, like a spreadsheet; Shift+Enter goes back. */
+  const onEditorEnter = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement;
+    if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || !(t instanceof HTMLInputElement) || t.type === "checkbox") return;
+    const fields = [...e.currentTarget.querySelectorAll<HTMLElement>("input:not([disabled]):not([tabindex='-1']), select:not([disabled])")]
+      .filter((el) => el.offsetParent !== null);
+    const next = fields[fields.indexOf(t) + (e.shiftKey ? -1 : 1)];
+    if (next) { e.preventDefault(); next.focus(); if (next instanceof HTMLInputElement) next.select(); }
+  };
+
   const startNew = async () => {
     const ok = await confirm({ title: "नई रिपोर्ट शुरू करें?", message: p.resetMessage, confirmLabel: "डेटा हटाएँ", danger: true });
     if (ok) {
@@ -245,10 +255,6 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
           <h1 tabIndex={-1} id="page-title" style={{ viewTransitionName: "page-title" }}>{p.title}</h1>
           <p>{p.description}</p>
         </div>
-        <div className="page-head__progress">
-          <ProgressRing value={p.progress} label="रिपोर्ट पूर्णता" />
-          <span>{p.progress === 100 ? "रिपोर्ट तैयार" : "रिपोर्ट पूर्णता"}</span>
-        </div>
         <div className="toolbar" role="toolbar" aria-label="रिपोर्ट क्रियाएँ">
           <button type="button" className="btn btn--ghost" onClick={() => { cue("tick"); void startNew(); }}><FilePlus2 aria-hidden /> नई रिपोर्ट</button>
           <button type="button" className="btn btn--secondary" onClick={() => { cue("tick"); void print(); }}><Printer aria-hidden /> प्रिंट</button>
@@ -264,6 +270,10 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       </header>
 
       <div className="steps-row">
+        <span className="steps-progress">
+          <ProgressRing value={p.progress} size={34} stroke={3.5} label="रिपोर्ट पूर्णता" />
+          {p.progress === 100 ? "रिपोर्ट तैयार" : "पूर्ण"}
+        </span>
         <nav className="steps" aria-label="रिपोर्ट के भाग">
           {p.steps.map((s, i) => {
             const state = attempted && hasError(s) ? "error" : s.state;
@@ -302,7 +312,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       </div>
 
       <div className={`workspace ${split ? "workspace--split" : ""}`} data-view={view}>
-        <div className="workspace__editor">{p.editor}</div>
+        <div className="workspace__editor" onKeyDown={onEditorEnter}>{p.editor}</div>
         <div className="workspace__preview">
           <DocViewer orientation={p.orientation} pages={doc.renderPages()} pageCount={doc.pageCount}
             label={`दस्तावेज़ प्रीव्यू, A4 ${p.orientation === "portrait" ? "पोर्ट्रेट" : "लैंडस्केप"}`} />

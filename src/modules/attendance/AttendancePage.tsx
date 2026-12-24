@@ -1,5 +1,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { attProgress } from "@/domain/progress";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { MoveRight } from "lucide-react";
 import { CalendarOff, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { formatIsoDate, sanitizeDigits } from "@/domain/common";
 import {
@@ -28,6 +30,7 @@ export function AttendancePage() {
   const docState = useDeferredValue(s);
 
   // Only cells the user just changed animate: the last edited one, or the Sundays during a bulk mark.
+  const gridScroll = useScrollEdges<HTMLDivElement>();
   const [lastCell, setLastCell] = useState("");
   const [wave, setWave] = useState(false);
   useEffect(() => { if (!wave) return; const t = setTimeout(() => setWave(false), 1200); return () => clearTimeout(t); }, [wave]);
@@ -117,13 +120,16 @@ export function AttendancePage() {
         ) : (
           <div className="section__body">
             <div className="att-toolbar">
-              <span className="muted" style={{ fontSize: 13 }}>{dates.length} दिन · {s.staff.length} कार्मिक</span>
+              <span className="muted" style={{ fontSize: 13 }}>
+                {dates.length} दिन, {s.staff.length} कार्मिक
+                {dates.length > 14 && <span className="scroll-hint" style={{ marginLeft: 10 }}>आगे की तिथियों के लिए खिसकाएँ <MoveRight aria-hidden /></span>}
+              </span>
               <div className="toolbar">
                 <button type="button" className="btn btn--ghost btn--sm" onClick={markSundays}><CalendarOff aria-hidden /> रविवार को Day Off</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={resetAll}><RotateCcw aria-hidden /> सभी उपस्थित</button>
               </div>
             </div>
-            <div className="table-scroll">
+            <div className="table-scroll" ref={gridScroll}>
               <table className={`att-grid ${wave ? "att-grid--wave" : ""}`}>
                 <caption className="visually-hidden">कार्मिक उपस्थिति — तिथिवार</caption>
                 <thead>

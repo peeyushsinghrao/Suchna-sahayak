@@ -587,8 +587,8 @@ textarea.input { min-height: 76px; resize: vertical; }
 .ring--done .ring__arc { stroke: var(--leaf); }
 .ring__value { position: relative; font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .ring--done .ring__value { color: var(--leaf); }
-.page-head__progress { display: flex; align-items: center; gap: 10px; font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); margin-right: auto; padding-left: var(--s2); }
-@media (max-width: 720px) { .page-head__progress { order: -1; width: 100%; padding: 0; } }
+.steps-progress { display: inline-flex; align-items: center; gap: 8px; padding-right: var(--s2); margin-right: var(--s1); border-right: 1px solid var(--line-strong); font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.steps-progress .ring__value { font-size: 10.5px; }
 
 /* ---------- Steps ---------- */
 .steps-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
@@ -669,7 +669,7 @@ kbd { font: 600 12px var(--font-ui); background: var(--chalk-2); border: 1px sol
 .export-progress__bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--indigo), #3c58a8); transform-origin: left; transform: scaleX(0); border-radius: inherit; }
 
 /* ---------- Success stamp over the preview ---------- */
-.workspace__preview { position: relative; }
+/* .workspace__preview is sticky, which already positions the absolute success stamp. */
 .success-stamp {
   position: absolute; z-index: 5; right: 12%; top: 120px; width: 150px; aspect-ratio: 1; border-radius: 50%;
   display: grid; place-content: center; text-align: center; pointer-events: none;
@@ -784,3 +784,12 @@ body:has(.page-head .toolbar) .to-top { bottom: calc(84px + env(safe-area-inset-
 }
 @keyframes fade { from { opacity: 0; } }
 .page-loading { display: flex; align-items: center; gap: 10px; color: var(--ink-3); min-height: 50vh; justify-content: center; }
+
+/* Horizontal scrollers show soft edges where more content is hidden. */
+.table-scroll[data-edge~="right"] { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.table-scroll[data-edge~="left"] { mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.table-scroll[data-edge~="left"][data-edge~="right"] { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.scroll-hint { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-xs); color: var(--ink-3); }
+.scroll-hint svg { width: 14px; height: 14px; animation: nudge 1.6s var(--ease-in-out) 3; }
+@keyframes nudge { 50% { transform: translateX(4px); } }
+.enter-hint { font-size: var(--t-xs); color: var(--ink-3); }
