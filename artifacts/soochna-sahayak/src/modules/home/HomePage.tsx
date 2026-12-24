@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, BarChart3, CalendarCheck2, HeartPulse, ShieldCheck, Trash2 } from "lucide-react";
 import { DRAFT_KEY, readJson, writeJson, type ModuleId } from "@/storage/local";
 import { deleteHistory, loadHistory, type HistoryEntry } from "@/storage/history";
@@ -23,6 +23,10 @@ export function HomePage() {
   const confirm = useConfirm();
   const notify = useToast();
   const hasDraft = (id: ModuleId) => readJson(DRAFT_KEY[id]) !== null;
+  // Read after mount: a module that was just closed saves or clears its draft in its
+  // unmount effect, which React runs before this page's effects.
+  const [drafts, setDrafts] = useState<Record<ModuleId, boolean>>({ plp: false, att: false, yog: false });
+  useEffect(() => setDrafts({ plp: hasDraft("plp"), att: hasDraft("att"), yog: hasDraft("yog") }), []);
 
   const open = async (e: HistoryEntry) => {
     if (hasDraft(e.type)) {
@@ -74,9 +78,9 @@ export function HomePage() {
             <p>{desc}</p>
             <div className="module-card__meta">
               <span>{meta} · PDF · Excel</span>
-              {hasDraft(id) && <span className="pill draft-badge">ड्राफ्ट सहेजा है</span>}
+              {drafts[id] && <span className="pill draft-badge">ड्राफ्ट सहेजा है</span>}
             </div>
-            <span className="module-card__cta">{hasDraft(id) ? "ड्राफ्ट जारी रखें" : "नई रिपोर्ट बनाएँ"} <ArrowRight aria-hidden /></span>
+            <span className="module-card__cta">{drafts[id] ? "ड्राफ्ट जारी रखें" : "नई रिपोर्ट बनाएँ"} <ArrowRight aria-hidden /></span>
           </a>
         ))}
       </div>
