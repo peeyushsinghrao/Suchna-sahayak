@@ -1,5 +1,5 @@
 /* Soochna Sahayak service worker — generated at build time from src/sw-template.js.
- * Precaches the whole build so every feature (including PDF/Excel export) works
+ * Precaches the whole build so every feature (including PDF export) works
  * offline after the first visit. Nothing is sent anywhere: the app has no server. */
 const CACHE = "soochna-sahayak-__CACHE_VERSION__";
 const PRECACHE = __PRECACHE__;

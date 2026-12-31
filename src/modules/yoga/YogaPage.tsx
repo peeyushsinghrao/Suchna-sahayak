@@ -9,7 +9,6 @@ import {
   YOGA_CAP, YOGA_GENDERS, YOGA_MAX_IEC_HOURS_MALE, YOGA_RATE_PER_HOUR, calcYogaRow, createYogaState, emptyInstructor,
   encodeMonth, monthLabel, normalizeYoga, validateYoga, yogaTotal, type YogaInstructor, type YogaState,
 } from "@/domain/yoga";
-import { yogaSheet } from "@/export/sheets";
 import { safeFileName } from "@/export/filename";
 import { useDraft } from "@/hooks/useDraft";
 import { ReportWorkspace, type Step } from "@/components/ReportWorkspace";
@@ -67,7 +66,6 @@ export function YogaPage() {
       <Section id="yog-info" title="रिपोर्ट विवरण" description="केंद्र और माह की जानकारी">
         <div className="form-grid">
           <TextField id="yog-center" className="span-2" label="केंद्र का नाम" required placeholder="केंद्र का पूरा नाम"
-            hint="दस्तावेज़ पर ‘कार्यालय — आयुष्मान आरोग्य मंदिर राजकीय …’ के बाद छपेगा"
             value={s.centerName} onChange={(e) => set("centerName", e.target.value)} error={errs["yog-center"]} />
           <TextField id="yog-kramank" label="क्रमांक" optional placeholder="123/2026" value={s.kramank} onChange={(e) => set("kramank", e.target.value)} />
           <DateField id="yog-date" label="दिनांक" required value={s.date} onChange={(v) => set("date", v)} error={errs["yog-date"]} />
@@ -168,7 +166,6 @@ export function YogaPage() {
       validate={() => validateYoga(s)}
       onValidated={(list) => setErrs(Object.fromEntries(list.map((e) => [e.field, e.message])))}
       pdfFileName={() => safeFileName(fileParts, "pdf")}
-      excel={() => ({ ...yogaSheet(s), fileName: safeFileName(fileParts, "xlsx") })}
       historyEntry={() => ({ title: "योग प्रशिक्षक रिपोर्ट", subtitle: s.centerName, period: monthLabel(s.monthEnc), snapshot: JSON.stringify(s) })}
       restored={draft.restored}
       saveFailed={draft.saveFailed}

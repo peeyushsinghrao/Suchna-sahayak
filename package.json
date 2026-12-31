@@ -19,6 +19,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^6.0.1",
     "@fontsource/mukta": "^5.2.6",
     "@fontsource/noto-sans-devanagari": "^5.2.6",
     "@fontsource/noto-serif-devanagari": "^5.2.6",
@@ -31,8 +32,7 @@
     "lucide-react": "^0.545.0",
     "motion": "^15.0.3",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "write-excel-file": "^2.3.2"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

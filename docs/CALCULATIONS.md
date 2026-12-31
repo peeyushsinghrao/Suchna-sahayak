@@ -63,7 +63,10 @@ the code's behaviour. Confirm which is correct.
 ## Staff attendance (`attendance.ts`)
 
 - Period: inclusive From–To range, at most 31 days. A longer range is cut to 31 days.
-- Each staff/date cell holds one of 13 fixed options; an empty cell means `उपस्थित`.
+- Each staff/date cell holds one of 12 fixed options; an empty cell means `उपस्थित`.
+- Total CL (previous + current) may never exceed 15; a change that would exceed it is refused.
+- `स्वेच्छा से अनुपस्थिति` days are listed by name and date range in the certificate, in bold.
+- Options "अवकाश पर" and "कार्यमुक्त" were removed (v4); old entries load as `--`.
 - `CL (वर्तमान)` counts cells set exactly to `CL` within the period
   (`Child Care Leave` is not counted). `कुल CL` = current + previous-period CL.
 

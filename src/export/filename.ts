@@ -5,7 +5,7 @@ import { transliterate } from "@/domain/transliterate";
  * upload portal, email client and WhatsApp forward. Hindi is transliterated:
  * ["PLP", "AHWC खजूरी बाजार", "मार्च", 2026] → "PLP_AHWC_Khajuri_Bajar_March_2026.pdf".
  */
-export function safeFileName(parts: (string | number | undefined)[], ext: "pdf" | "xlsx"): string {
+export function safeFileName(parts: (string | number | undefined)[], ext: "pdf"): string {
   const base = parts
     .filter((p) => p !== undefined && String(p).trim() !== "")
     .map((p) => transliterate(String(p).normalize("NFC"))

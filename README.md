@@ -2,7 +2,7 @@
 
 A browser app for Ayushman Arogya Mandir (AHWC) offices that turns three recurring
 paper reports into short forms, does the arithmetic, and produces print-ready A4
-documents as PDF, a printout, or an Excel sheet.
+documents as PDF or a printout.
 
 | Module | Output | What it calculates |
 |---|---|---|
@@ -38,6 +38,9 @@ Always review a generated document before submitting it.
 - PDFs with selectable, searchable and copyable text (Hindi and English)
 - PLP records kept per month; a new month starts with blank targets and the previous
   month's staff and bank details, plus a "पिछले माह के कार्मिक विवरण कॉपी करें" button
+- Attendance: CL capped at 15 (previous + current), willful absence named in the certificate,
+  and last month's office and staff can be copied (with CL carried within the year)
+- IFSC typing limited to the banking pattern, with an alert for invalid codes
 - File names in English letters, e.g. `PLP_AHWC_Khajuri_Bajar_March_2026.pdf`
 - Dates shown as DD/MM/YYYY on every device
 - Inline validation with an error list that jumps to each problem field
@@ -62,7 +65,7 @@ pnpm dev          # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Development server |
-| `pnpm test` | Unit tests (calculations, storage migration, Excel layouts) |
+| `pnpm test` | Unit tests (calculations, attendance rules, storage migration, pagination) |
 | `pnpm typecheck` | TypeScript checks |
 | `pnpm build` | Typecheck + production build into `dist/` |
 | `pnpm preview` | Serve the production build (needed to try offline mode) |
@@ -90,7 +93,7 @@ Serve over HTTPS so the service worker (offline mode) can register.
 src/domain/                   calculations, validation, month records, transliteration — pure, unit-tested
 src/documents/                A4 pagination (paginate.ts is pure and tested)
 src/storage/                  localStorage access, history
-src/export/                   PDF (image + text layer), Excel and file-name helpers
+src/export/                   PDF (image + text layer) and file-name helpers
 src/assets/fonts/             Mukta TTF (OFL) embedded in PDFs for the text layer
 src/modules/{home,plp,attendance,yoga}/   pages and printable documents
 src/components/               shared UI (fields, dialogs, preview, workspace)

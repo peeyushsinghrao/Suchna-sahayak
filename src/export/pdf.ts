@@ -48,10 +48,8 @@ function writeTextLayer(pdf: PdfDoc, runs: TextRun[]) {
       const target = r.w * PX_TO_MM;
       const horizontalScale = natural > 0 ? Math.min(5, Math.max(0.2, target / natural)) : 1;
       pdf.text(r.text, r.x * PX_TO_MM, (r.y + r.h * 0.78) * PX_TO_MM, { renderingMode: "invisible", horizontalScale });
-    } else if (r.angle === 90) {
-      pdf.text(r.text, (r.x + r.w * 0.78) * PX_TO_MM, (r.y + r.h) * PX_TO_MM, { renderingMode: "invisible", angle: 90 });
     } else {
-      pdf.text(r.text, (r.x + r.w * 0.22) * PX_TO_MM, r.y * PX_TO_MM, { renderingMode: "invisible", angle: -90 });
+      pdf.text(r.text, (r.x + r.w * 0.78) * PX_TO_MM, (r.y + r.h) * PX_TO_MM, { renderingMode: "invisible", angle: 90 });
     }
   }
 }

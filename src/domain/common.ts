@@ -72,6 +72,22 @@ export function sanitizeDigits(value: string, maxLength?: number): string {
 }
 
 /* ---- Bank / contact validators (unchanged from v1) ---- */
+/**
+ * Keeps typing inside the IFSC pattern: 4 letters, then "0", then 6 letters or
+ * digits. Characters that don't fit their position are dropped and reported.
+ */
+export function maskIfsc(raw: string): { value: string; rejected: boolean } {
+  let value = "";
+  let rejected = false;
+  for (const c of raw.toUpperCase()) {
+    if (/\s/.test(c)) continue;
+    const i = value.length;
+    const ch = i === 4 && c === "O" ? "0" : c;
+    const ok = i < 4 ? /[A-Z]/.test(ch) : i === 4 ? ch === "0" : i < 11 && /[A-Z0-9]/.test(ch);
+    if (ok) value += ch; else rejected = true;
+  }
+  return { value, rejected };
+}
 export const isValidIfsc = (v: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.toUpperCase());
 export const isValidMobile = (v: string) => /^\d{10}$/.test(v);
 export const isValidAccount = (v: string) => /^\d{9,}$/.test(v);

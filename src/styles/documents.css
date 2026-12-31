@@ -55,6 +55,32 @@
 .doc-sig-line { height: 36px; border-bottom: 1.5px solid #000; margin-bottom: 4px; }
 .doc-sig-text { font-size: 7.5pt; font-weight: 600; }
 
+/* PLP usually lists 2 to 8 staff: larger type and rows that fill one page well. */
+.doc-plp--roomy, .doc-plp--comfy { padding: 16px; }
+.doc-plp--roomy .doc-title-top, .doc-plp--comfy .doc-title-top { font-size: 12pt; }
+.doc-plp--roomy .doc-title-main, .doc-plp--comfy .doc-title-main { font-size: 14.5pt; }
+.doc-plp--roomy .doc-info-row, .doc-plp--comfy .doc-info-row { padding: 9px 12px; margin-bottom: 12px; }
+.doc-plp--roomy .doc-info-item .dil, .doc-plp--comfy .doc-info-item .dil,
+.doc-plp--roomy .doc-info-item .dival, .doc-plp--comfy .doc-info-item .dival { font-size: 9.5pt; }
+.doc-plp--roomy .doc-tbl-title, .doc-plp--comfy .doc-tbl-title { font-size: 10pt; }
+.doc-plp--roomy .doc-table, .doc-plp--comfy .doc-table { margin-bottom: 14px; }
+.doc-plp--roomy .doc-table th, .doc-plp--comfy .doc-table th { font-size: 8.5pt; padding: 7px 4px; }
+.doc-plp--comfy .doc-table td { font-size: 9pt; padding: 3px 5px; line-height: 1.35; }
+.doc-plp--comfy .doc-table th { padding: 5px 4px; }
+.doc-plp--comfy .doc-info-row { padding: 6px 12px; margin-bottom: 8px; }
+.doc-plp--comfy .doc-table { margin-bottom: 9px; }
+.doc-plp--comfy .doc-certify { line-height: 1.55; padding: 7px 12px; margin-bottom: 10px; }
+.doc-plp--comfy .doc-sig { margin-top: 6px; }
+.doc-plp--comfy .doc-sig-line { height: 30px; }
+.doc-plp--comfy .doc-header { padding: 4px 0 7px; }
+.doc-plp--roomy .doc-table td { font-size: 9.5pt; padding: 6px 5px; line-height: 1.4; }
+.doc-plp--roomy .doc-certify, .doc-plp--comfy .doc-certify { font-size: 9pt; line-height: 1.7; padding: 10px 12px; }
+.doc-plp--roomy .doc-sig-line, .doc-plp--comfy .doc-sig-line { height: 44px; }
+.doc-plp--roomy .doc-sig-text, .doc-plp--comfy .doc-sig-text { font-size: 9pt; }
+/* The eight-column staff table needs tighter cells to keep names on one or two lines. */
+.doc-plp .doc-table:has(td.wrap) th { white-space: normal; padding-left: 2px; padding-right: 2px; font-size: 8pt; }
+.doc-plp .doc-table:has(td.wrap) td { font-size: 8.5pt; padding-left: 3px; padding-right: 3px; }
+
 /* Yoga */
 .yog-doc-header { text-align: center; margin-bottom: 8px; }
 .yog-doc-main-title { font-size: 11pt; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 2px; }
@@ -84,42 +110,52 @@
 .att-doc-h1 { font-size: 11pt; font-weight: 700; letter-spacing: 0.03em; }
 .att-doc-h2 { font-size: 8.5pt; margin-top: 2px; }
 .att-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; margin-bottom: 4px; border: 1px solid #ccc; padding: 4px 8px; background: #f9f9f9; }
-.att-main-title { font-size: 12pt; font-weight: 700; text-align: center; letter-spacing: 0.03em; margin: 8px 0; }
+.att-main-title { font-size: 12pt; font-weight: 700; text-align: center; letter-spacing: 0.03em; margin: 4px 0; }
 .att-period-row { font-size: 8pt; text-align: center; color: #444; margin-bottom: 6px; }
 .att-empty { border: 1px dashed #aaa; padding: 40px; text-align: center; color: #777; font-size: 9pt; }
 .att-note { margin-top: 6px; font-size: 7.5pt; color: #444; }
 .att-certify { font-size: 7pt; line-height: 1.7; text-align: center; font-weight: 700; border: 1px solid #ccc; padding: 5px 8px; margin-top: 8px; }
-.att-sig-area { display: flex; justify-content: flex-end; margin-top: 16px; }
+/* With a willful absence only the named sentence is bold, so it stands out. */
+.att-certify--absence { font-weight: 400; font-size: 7.5pt; }
+.att-certify--absence strong { font-weight: 700; }
+.att-sig-area { display: flex; justify-content: flex-end; margin-top: 4px; }
 .att-sig-block { text-align: center; min-width: 150px; }
-.att-sig-line { height: 36px; border-bottom: 1.5px solid #000; margin-bottom: 3px; }
+.att-sig-line { height: 28px; border-bottom: 1.5px solid #000; margin-bottom: 3px; }
 .att-sig-label { font-size: 7.5pt; font-weight: 600; }
 .att-sig-name { font-size: 7pt; color: #555; margin-top: 2px; }
 
 .att-table { width: 100%; table-layout: fixed; }
 .att-table th, .att-table td { border: 0.5pt solid #333; padding: 2px 3px; font-size: 7pt; vertical-align: middle; text-align: center; }
 .att-table .th-no { width: 22px; }
-.att-table .th-name { width: 110px; }
-.att-table td.name { text-align: left; font-size: 8pt; font-weight: 600; word-break: break-word; }
+.att-table .th-name { width: 136px; }
+.att-table td.name { text-align: left; font-size: 8.5pt; line-height: 1.35; font-weight: 600; word-break: break-word; }
 .att-table .month-head { background: #e8f2ec; font-weight: 700; padding: 3px; }
-/* Day numbers: short text, writing-mode on the cell itself is captured correctly. */
-.att-table .th-day { writing-mode: vertical-lr; width: 22px; overflow: hidden; }
-.att-table .th-day span { font-size: 6.5pt; white-space: nowrap; }
-.att-table .th-sum { width: 42px; height: 140px; padding: 0; overflow: hidden; }
+.att-table .th-day { width: 25px; padding: 0; }
+.att-table .th-sum { width: 38px; padding: 0; overflow: hidden; }
 .att-table td.sum { font-weight: 700; }
 .att-table td.sum.cl { color: #0a6e6e; }
 
 /* Rotated text inside a fixed box: the inner block has swapped dimensions and is
    rotated -90deg around its centre (no writing-mode — html2canvas-safe). */
-.att-rot { position: relative; margin: 0 auto; overflow: hidden; }
+.att-rot { --w: 23px; --h: 44px; position: relative; width: var(--w); height: var(--h); margin: 0 auto; overflow: hidden; }
 .att-rot > span {
-  position: absolute; transform: rotate(-90deg); transform-origin: center center;
-  white-space: nowrap; text-align: center; overflow: hidden;
+  position: absolute; width: var(--h); height: var(--w);
+  left: calc((var(--w) - var(--h)) / 2); top: calc((var(--h) - var(--w)) / 2);
+  transform: rotate(-90deg); transform-origin: center center;
+  white-space: nowrap; text-align: center; line-height: var(--w); overflow: hidden;
 }
-.att-rot--head { width: 42px; height: 140px; }
-.att-rot--head > span { width: 140px; height: 42px; left: -49px; top: 49px; line-height: 42px; font-size: 6.5pt; }
-.att-day-cell { width: 22px; padding: 1px !important; }
-.att-rot--cell { width: 20px; height: 148px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.13); }
-.att-rot--cell > span { width: 148px; height: 20px; left: -64px; top: 64px; line-height: 20px; font-size: 7pt; font-weight: 600; letter-spacing: 0.01em; }
+.att-rot--head { --w: 38px; --h: 80px; }
+.att-rot--head > span { font-size: 7pt; }
+.att-rot--day { --w: 24px; --h: 24px; }
+.att-rot--day > span { font-size: 8pt; font-weight: 700; }
+.att-day-cell { width: 25px; padding: 1px !important; }
+.att-rot--cell { --h: 46px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.13); }
+.att-rot--cell > span { font-size: 7.5pt; font-weight: 600; }
+/* A row with a long status: taller cells, text on up to two lines. */
+.att-row--long .att-rot--cell { --h: 62px; }
+/* "--" reads upright. */
+.att-rot--flat > span { transform: none; width: var(--w); left: 0; top: calc((var(--h) - var(--w)) / 2); }
+.att-row--long .att-rot--cell > span { display: flex; align-items: center; justify-content: center; white-space: normal; line-height: 10.5px; font-size: 7pt; }
 
 .att-c-present { background: #e8f5e9; color: #1a5c38; }
 .att-c-off { background: #f1f1f1; color: #666; }

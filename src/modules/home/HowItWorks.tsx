@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { Download, PenLine, ScanEye } from "lucide-react";
 
 const STEPS = [
-  { Icon: PenLine, title: "भरें", text: "AHWC, माह और आँकड़े भरें। पिछले माह के कर्मचारी विवरण पहले से भरे मिलते हैं।" },
-  { Icon: ScanEye, title: "जाँचें", text: "हर अंक के साथ प्रीव्यू में असली A4 पेज बदलता है। गलती हो तो वहीं बताया जाता है।" },
-  { Icon: Download, title: "डाउनलोड करें", text: "PDF, प्रिंट या Excel। PDF में टेक्स्ट खोजा और कॉपी किया जा सकता है।" },
+  { Icon: PenLine, title: "भरें", text: "वर्क चुनें और ज़रूरी जानकारी दर्ज करें।" },
+  { Icon: ScanEye, title: "जाँचें", text: "प्रीव्यू देखकर गलती वहीं सुधारें।" },
+  { Icon: Download, title: "प्रिंट या डाउनलोड करें", text: "" },
 ];
 
 /**
@@ -48,8 +48,6 @@ export function HowItWorks() {
           });
           el.classList.add("how--static");
         });
-        // Gentle parallax of the hero lattice window.
-        gsap.to(".hero__window", { yPercent: -6, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
       }, el.ownerDocument.body);
       revert = () => ctx.revert();
     });
@@ -65,7 +63,7 @@ export function HowItWorks() {
             {STEPS.map(({ Icon, title, text }) => (
               <li key={title} className="how__step">
                 <span className="how__icon"><Icon aria-hidden /></span>
-                <span><b>{title}</b><span>{text}</span></span>
+                <span><b>{title}</b>{text && <span>{text}</span>}</span>
               </li>
             ))}
           </ol>

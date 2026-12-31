@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   history: "ss_report_history",
   /** PLP records per month: { "YYYY-MM": PlpState } (added in v3). */
   plpMonths: "plp_months",
+  /** Attendance records per month: { "YYYY-MM": AttState } (added in v4). */
+  attMonths: "att_months",
 } as const;
 
 export type ModuleId = "plp" | "att" | "yog";

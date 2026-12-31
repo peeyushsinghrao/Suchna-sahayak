@@ -12,7 +12,7 @@ const basePath = process.env.BASE_PATH ?? "/";
 
 /**
  * Emits `sw.js` with a precache list of every file in the build, so the app
- * (including the lazily loaded PDF/Excel code and fonts) works offline after
+ * (including the lazily loaded PDF code and fonts) works offline after
  * the first visit. The cache name changes whenever the build output changes.
  */
 function serviceWorker(): Plugin {

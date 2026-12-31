@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { AlertTriangle, ArrowLeft, Check, CloudCheck, Download, FilePlus2, FileSpreadsheet, Printer } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CloudCheck, Download, FilePlus2, Printer } from "lucide-react";
 import type { FieldError } from "@/domain/common";
 import { exportPagesToPdf } from "@/export/pdf";
-import { downloadSheet } from "@/export/excel";
-import type { SheetSpec } from "@/export/sheets";
 import { addHistory, type HistoryEntry } from "@/storage/history";
 import type { ModuleId } from "@/storage/local";
 import { usePagedDocument, type DocSection, type Orientation } from "@/documents/PagedDocument";
@@ -46,7 +44,6 @@ export interface ReportWorkspaceProps {
   pdfFileName: () => string;
   /** Title stored in the PDF's document properties. */
   pdfTitle: () => string;
-  excel: () => SheetSpec & { fileName: string };
   historyEntry: () => Omit<HistoryEntry, "id" | "generatedAt" | "type">;
   restored: boolean;
   saveFailed: boolean;
@@ -67,7 +64,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempted, setAttempted] = useState(false);
-  const [busy, setBusy] = useState<"pdf" | "excel" | null>(null);
+  const [busy, setBusy] = useState<"pdf" | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const doc = usePagedDocument(p.sections, p.orientation, p.frameClass);
   const { cue } = useFeedback();
@@ -158,23 +155,6 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
     }
   };
 
-  const exportExcel = async () => {
-    if (busy || !check()) return;
-    setBusy("excel");
-    cue("tick");
-    try {
-      const spec = p.excel();
-      await downloadSheet(spec.data, { fileName: spec.fileName, sheet: spec.sheet, columns: spec.columns, landscape: spec.landscape });
-      notify("Excel फ़ाइल डाउनलोड हुई", "success");
-      cue("success");
-    } catch (err) {
-      console.error("Excel export failed", err);
-      notify("Excel फ़ाइल नहीं बन सकी। फिर से प्रयास करें।", "error");
-    } finally {
-      setBusy(null);
-    }
-  };
-
   // The page orientation must be set for every print, including Ctrl/Cmd+P.
   useEffect(() => {
     const style = document.createElement("style");
@@ -256,12 +236,9 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
           <p>{p.description}</p>
         </div>
         <div className="toolbar" role="toolbar" aria-label="रिपोर्ट क्रियाएँ">
-          <button type="button" className="btn btn--ghost" onClick={() => { cue("tick"); void startNew(); }}><FilePlus2 aria-hidden /> नई रिपोर्ट</button>
+          <button type="button" className="btn btn--ghost btn--new" onClick={() => { cue("tick"); void startNew(); }}><FilePlus2 aria-hidden /> नई रिपोर्ट</button>
           <button type="button" className="btn btn--secondary" onClick={() => { cue("tick"); void print(); }}><Printer aria-hidden /> प्रिंट</button>
-          <button type="button" className="btn btn--secondary" onClick={exportExcel} disabled={busy !== null} aria-busy={busy === "excel"}>
-            {busy === "excel" ? <span className="spinner" aria-hidden /> : <FileSpreadsheet aria-hidden />} Excel
-          </button>
-          <button ref={pdfBtn} type="button" className="btn btn--primary" onClick={exportPdf} disabled={busy !== null} aria-busy={busy === "pdf"}
+          <button ref={pdfBtn} type="button" className="btn btn--primary btn--pdf" onClick={exportPdf} disabled={busy !== null} aria-busy={busy === "pdf"}
             title={`PDF डाउनलोड (${isMac ? "⌘" : "Ctrl"}+S)`}>
             {busy === "pdf" ? <span className="spinner" aria-hidden /> : <Download aria-hidden />}
             {busy === "pdf" ? "PDF बन रही है…" : "PDF डाउनलोड"}

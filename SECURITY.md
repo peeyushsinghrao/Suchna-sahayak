@@ -9,7 +9,7 @@ Soochna Sahayak is a static, client-side web app.
 - Data entered (including bank account numbers, IFSC codes and mobile numbers in the
   PLP report) is stored unencrypted in the browser's `localStorage` on the user's
   device: drafts per module and up to 20 recently exported reports.
-- Generated PDF and Excel files are saved wherever the browser saves downloads.
+- Generated PDF files are saved wherever the browser saves downloads.
 
 What this means for users: anyone with access to the same browser profile can open
 saved drafts and recent reports. On shared computers, delete reports from the home
@@ -27,5 +27,5 @@ leaving the device, or a dependency vulnerability that is reachable from the app
 
 ## Dependencies
 
-PDF and Excel generation use `html2canvas`, `jspdf` and `write-excel-file`, loaded
-on demand. The app only writes spreadsheets; it never parses uploaded files.
+PDF generation uses `html2canvas` and `jspdf`, loaded
+on demand. The app never parses uploaded files.

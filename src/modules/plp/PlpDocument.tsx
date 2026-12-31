@@ -53,8 +53,8 @@ export function plpSections(s: PlpState, sum: PlpSummary): DocSection[] {
       title: <div className="doc-tbl-title">तालिका 2 — कर्मचारी भुगतान विवरण</div>,
       head: (
         <tr>
-          <th style={{ width: 30 }}>क्र.</th><th>नाम</th><th style={{ width: 70 }}>पद</th><th style={{ width: 100 }}>बैंक खाता</th>
-          <th style={{ width: 80 }}>बैंक नाम</th><th style={{ width: 80 }}>IFSC</th><th style={{ width: 80 }}>मोबाइल</th><th style={{ width: 70 }}>भुगतान (₹)</th>
+          <th style={{ width: 24 }}>क्र.</th><th>नाम</th><th style={{ width: 62 }}>पद</th><th style={{ width: 108 }}>बैंक खाता</th>
+          <th style={{ width: 138 }}>बैंक नाम</th><th style={{ width: 88 }}>IFSC</th><th style={{ width: 76 }}>मोबाइल</th><th style={{ width: 56 }}>भुगतान (₹)</th>
         </tr>
       ),
       rows: s.karmachari.map((k, i) => (

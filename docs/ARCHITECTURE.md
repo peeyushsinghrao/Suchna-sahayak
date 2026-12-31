@@ -15,7 +15,7 @@ App (hash router: '' | #plp | #att | #yog)
 ```
 
 `ReportWorkspace` owns everything modules share: page header, actions (new, print,
-Excel, PDF), validation and the error summary, the edit/preview switch and export
+PDF), validation and the error summary, the edit/preview switch and export
 error handling. A module supplies its editor, its document, a validator and export
 callbacks.
 
@@ -35,6 +35,7 @@ callbacks.
 |---|---|
 | `plp_draft`, `att_draft`, `yog_draft` | JSON state of the module being edited |
 | `ss_report_history` | Up to 20 `{ id, type, title, subtitle, period, generatedAt, snapshot }`; `snapshot` is the module state as a JSON string |
+| `att_months` | Attendance records per month (v4); a new month copies office, staff names and total CL (same year). |
 | `plp_months` | PLP records per month, `{ "YYYY-MM": PlpState }` (v3). A new month copies staff details from the nearest earlier record; targets start blank. |
 
 Every load passes through `normalizePlp` / `normalizeAtt` / `normalizeYoga`, which

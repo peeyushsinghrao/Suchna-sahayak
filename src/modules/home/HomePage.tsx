@@ -6,7 +6,6 @@ import { TiltLink } from "./TiltLink";
 import { HowItWorks } from "./HowItWorks";
 import { EmptyIllustration } from "./EmptyIllustration";
 import { BarChart3, CalendarCheck2, HeartPulse, ShieldCheck, Trash2 } from "lucide-react";
-import { HeroWindow } from "./HeroWindow";
 import { DRAFT_KEY, readJson, writeJson, type ModuleId } from "@/storage/local";
 import { deleteHistory, loadHistory, type HistoryEntry } from "@/storage/history";
 import { navigate } from "@/hooks/useHashRoute";
@@ -17,7 +16,7 @@ const MODULES: { id: ModuleId; title: string; en: string; desc: string; page: st
   { id: "plp", title: "PLP रिपोर्ट", en: "Performance-linked payment", Icon: BarChart3, page: "A4 पोर्ट्रेट",
     desc: "10 सूचकों के लक्ष्य व प्राप्ति से प्रोत्साहन राशि और कर्मचारीवार भुगतान। हर माह का रिकॉर्ड अलग, कर्मचारी विवरण अगले माह में अपने आप।" },
   { id: "att", title: "कार्मिक उपस्थिति पत्रक", en: "Staff attendance", Icon: CalendarCheck2, page: "A4 लैंडस्केप",
-    desc: "31 दिन तक का तिथिवार पत्रक, 13 प्रकार की स्थिति और CL गणना।" },
+    desc: "31 दिन तक का तिथिवार पत्रक, 12 प्रकार की स्थिति और CL गणना।" },
   { id: "yog", title: "योग प्रशिक्षक मानदेय", en: "Yoga instructor honorarium", Icon: HeartPulse, page: "A4 पोर्ट्रेट",
     desc: "जन सामान्य व IEC घंटों से मानदेय, पुरुष/महिला अधिकतम सीमा के साथ।" },
 ];
@@ -74,20 +73,13 @@ export function HomePage() {
           <h1 tabIndex={-1} id="page-title" className="hero__title">
             {["सूचना", "सहायक"].map((w, i) => <span key={w} className="hero__word" style={{ ["--w" as string]: i }}>{w}</span>)}
           </h1>
-          <p className="hero__lede">
-            AHWC कार्यालय की मासिक रिपोर्ट <strong>फ़ॉर्म भरते ही तैयार</strong>: गणना अपने आप, दस्तावेज़ हूबहू सरकारी प्रारूप में,
-            PDF, प्रिंट या Excel में।
-          </p>
+          <p className="hero__tagline" lang="en"><span>Beyond paperwork.</span> <span>Towards smarter work.</span></p>
           <div className="notice hero__notice">
             <ShieldCheck aria-hidden />
             <span>डेटा केवल इसी डिवाइस पर रहता है, कहीं भेजा नहीं जाता। एक बार खुलने के बाद ऐप इंटरनेट के बिना भी चलता है।</span>
           </div>
+          <DraftCards drafts={draftList} />
         </div>
-        <HeroWindow />
-      </section>
-
-      <DraftCards drafts={draftList} />
-
       <div className="modules">
         {MODULES.map(({ id, title, en, desc, page, Icon }, i) => (
           <TiltLink key={id} href={`#${id}`} index={i} className={`module ${i === 0 ? "module--lead" : ""}`}
@@ -97,13 +89,14 @@ export function HomePage() {
             <div className="module__en">{en}</div>
             <p>{desc}</p>
             <div className="module__formats" aria-label="प्रारूप">
-              <span>{page}</span><span>PDF</span><span>Excel</span>
+              <span>{page}</span><span>PDF</span><span>प्रिंट</span>
               {drafts[id] && <span className="pill draft-badge">ड्राफ्ट सहेजा है</span>}
             </div>
             <span className="module__cta">{drafts[id] ? "ड्राफ्ट जारी रखें" : "रिपोर्ट बनाएँ"}</span>
           </TiltLink>
         ))}
       </div>
+      </section>
 
       <HowItWorks />
 

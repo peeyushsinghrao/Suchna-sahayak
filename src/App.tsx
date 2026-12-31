@@ -118,8 +118,12 @@ function Shell() {
         </Suspense>
       </main>
       <footer className="app-footer">
-        <p>An initiative by Peeyush Singh Rao, Assistant Accounts Officer Grade II</p>
-        <p>स्वतंत्र पहल। दस्तावेज़ जमा करने से पहले सभी आँकड़े और गणना स्वयं जाँच लें।</p>
+        <p className="credit" lang="en">
+          <span className="credit__by">Conceptualised &amp; Developed by</span>
+          <strong className="credit__name">Peeyush Singh Rao</strong>
+          <span className="credit__post">Assistant Accounts Officer-II</span>
+        </p>
+        <p className="app-footer__note">दस्तावेज़ जमा करने से पहले सभी आँकड़े और गणना स्वयं जाँच लें।</p>
       </footer>
       <ShortcutsDialog />
       <AnimatePresence>

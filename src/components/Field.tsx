@@ -23,7 +23,7 @@ export function FieldShell({ id, label, required, optional, hint, error, valid, 
         {label}
         {required && <span className="req" aria-hidden>*</span>}
         {optional && <span className="opt"> (वैकल्पिक)</span>}
-        {valid && !error && <span className="field__valid" aria-label="मान्य"><Check aria-hidden /></span>}
+        {valid && !error && <span className="field__valid"><Check aria-hidden /><span className="visually-hidden">मान्य</span></span>}
       </label>
       {children}
       {error ? (

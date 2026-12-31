@@ -20,7 +20,6 @@ New dependencies must have been published for at least a day
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. In short:
 
 - **Calculations or validation** → `src/domain/`, with tests next to the file.
-- **Excel layout** → `src/export/sheets.ts` (pure; add a test).
 - **Printed document layout** → `src/modules/*/…Document.tsx` and `src/styles/documents.css`.
 - **UI** → `src/components/`, `src/modules/*/…Page.tsx`, `src/styles/app.css` (use the tokens).
 
@@ -41,7 +40,7 @@ format must change, add a version field and a migration in the matching
 ## Checklist for a pull request
 
 - `pnpm check` passes
-- Tested in a browser: the changed module's form, preview, PDF, Excel and print
+- Tested in a browser: the changed module's form, preview, PDF and print
 - Checked a narrow (≈390 px) screen if UI changed
 - Keyboard: every new control can be reached and used without a mouse
 - No real names, account numbers or other personal data in code, tests, screenshots

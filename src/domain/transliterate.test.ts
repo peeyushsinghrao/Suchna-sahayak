@@ -25,8 +25,8 @@ describe("transliterate", () => {
 describe("safeFileName", () => {
   it("is ASCII and readable", () => {
     expect(safeFileName(["PLP", "AHWC खजूरी / बाजार", "मार्च", 2026], "pdf")).toBe("PLP_AHWC_Khajuri_Bajar_March_2026.pdf");
-    expect(safeFileName(["Attendance", "आयुर्वेद औषधालय", fileDate("2026-03-01"), "to", fileDate("2026-03-31")], "xlsx"))
-      .toBe("Attendance_Ayurved_Aushdhalay_01-03-2026_to_31-03-2026.xlsx");
+    expect(safeFileName(["Attendance", "आयुर्वेद औषधालय", fileDate("2026-03-01"), "to", fileDate("2026-03-31")], "pdf"))
+      .toBe("Attendance_Ayurved_Aushdhalay_01-03-2026_to_31-03-2026.pdf");
     expect(safeFileName(["", "  ", "!!!"], "pdf")).toBe("report.pdf");
     expect(safeFileName(["Yoga", "Café ☺"], "pdf")).toBe("Yoga_Cafe.pdf");
   });

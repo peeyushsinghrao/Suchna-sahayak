@@ -11,31 +11,35 @@
  * losslessly on load.
  */
 import {
-  HINDI_MONTHS, addDays, asRecord, asString, daysBetween, isoToUtc,
+  HINDI_MONTHS, addDays, asRecord, asString, daysBetween, formatIsoDate, isoToUtc,
   type FieldError,
 } from "./common";
 
 export const ATT_PRESENT = "उपस्थित";
 
-/** Exact option strings as used in v1 (they appear verbatim on the document). */
+/** Exact option strings (they appear verbatim on the document). "--" means none of the others; explain it in the note. */
 export const ATT_OPTIONS = [
-  "उपस्थित", "Day Off", "CL", "Child Care Leave", "PL", "परिवर्तित अवकाश", "असाधारण अवकाश",
-  "प्रसूति अवकाश", "पितृत्व अवकाश", "स्वेच्छा से अनुपस्थिति", "On Duty", "अवकाश पर", "कार्यमुक्त",
+  "उपस्थित", "--", "Day Off", "CL", "Child Care Leave", "PL", "परिवर्तित अवकाश", "असाधारण अवकाश",
+  "प्रसूति अवकाश", "पितृत्व अवकाश", "स्वेच्छा से अनुपस्थिति", "On Duty",
 ] as const;
+/** Options offered before v4. They load as "--" so no entry silently turns into "उपस्थित". */
+const REMOVED_OPTIONS: Record<string, string> = { "अवकाश पर": "--", "कार्यमुक्त": "--" };
+export const ATT_WILLFUL = "स्वेच्छा से अनुपस्थिति";
+/** Previous CL + this period's CL may never exceed this. */
+export const CL_LIMIT = 15;
 export type AttValue = (typeof ATT_OPTIONS)[number];
 
 /** Short codes shown in the on-screen grid only (documents print the full text). */
 export const ATT_SHORT: Record<AttValue, string> = {
-  "उपस्थित": "उ", "Day Off": "Off", CL: "CL", "Child Care Leave": "CCL", PL: "PL",
+  "उपस्थित": "उ", "--": "--", "Day Off": "Off", CL: "CL", "Child Care Leave": "CCL", PL: "PL",
   "परिवर्तित अवकाश": "परि", "असाधारण अवकाश": "असा", "प्रसूति अवकाश": "प्रसू",
   "पितृत्व अवकाश": "पितृ", "स्वेच्छा से अनुपस्थिति": "अनु", "On Duty": "OD",
-  "अवकाश पर": "अव", "कार्यमुक्त": "मुक्त",
 };
 
 export type AttTone = "present" | "off" | "cl" | "duty" | "absent" | "leave";
 export function attTone(v: string): AttTone {
   if (v === "उपस्थित") return "present";
-  if (v === "Day Off") return "off";
+  if (v === "Day Off" || v === "--") return "off";
   if (v === "CL" || v === "Child Care Leave") return "cl";
   if (v === "On Duty") return "duty";
   if (v === "स्वेच्छा से अनुपस्थिति" || v === "असाधारण अवकाश") return "absent";
@@ -113,6 +117,29 @@ export function summarizeStaff(state: AttState, staffIdx: number, dates: string[
   return { clCurrent, clPrevious, clTotal: clCurrent + clPrevious };
 }
 
+/** True if storing `value` for this cell would push the person's total CL above the limit. */
+export function exceedsClLimit(state: AttState, staffIdx: number, iso: string, value: string, dates: string[]): boolean {
+  if (value !== "CL" || valueFor(state, staffIdx, iso) === "CL") return false;
+  return summarizeStaff(state, staffIdx, dates).clTotal + 1 > CL_LIMIT;
+}
+
+/** Runs of consecutive willfully-absent dates for one person, as `[from, to]` ISO pairs. */
+export function absenceRanges(state: AttState, staffIdx: number, dates: string[]): [string, string][] {
+  const ranges: [string, string][] = [];
+  for (const d of dates) {
+    if (valueFor(state, staffIdx, d) !== ATT_WILLFUL) continue;
+    const last = ranges[ranges.length - 1];
+    if (last && addDays(last[1], 1) === d) last[1] = d;
+    else ranges.push([d, d]);
+  }
+  return ranges;
+}
+
+/** "03/03/2026, 05/03/2026 से 07/03/2026 तक" */
+export function formatRanges(ranges: [string, string][]): string {
+  return ranges.map(([a, b]) => (a === b ? formatIsoDate(a) : `${formatIsoDate(a)} से ${formatIsoDate(b)} तक`)).join(", ");
+}
+
 /** Day of week (0 = Sunday) for an ISO date, time-zone independent. */
 export function weekday(iso: string): number {
   const t = isoToUtc(iso);
@@ -145,6 +172,12 @@ export function validateAtt(state: AttState): FieldError[] {
       "too-long": "उपस्थिति अवधि अधिकतम 31 दिन हो सकती है",
     }[range.reason];
     errors.push({ field: state.fromDate ? "att-to" : "att-from", message });
+  } else {
+    state.staff.forEach((st, i) => {
+      if (summarizeStaff(state, i, range.dates).clTotal > CL_LIMIT) {
+        errors.push({ field: `att-s${i}-prevcl`, message: `${st.naam || `कार्मिक ${i + 1}`}: कुल CL ${CL_LIMIT} से अधिक नहीं हो सकती` });
+      }
+    });
   }
   return errors;
 }
@@ -177,9 +210,9 @@ export function normalizeAtt(raw: unknown): AttState {
   const attendanceRaw = asRecord(d.attendance);
   const attendance: Record<string, string> = {};
   for (const [k, v] of Object.entries(attendanceRaw)) {
-    if (/^\d+_\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "string" && (ATT_OPTIONS as readonly string[]).includes(v)) {
-      attendance[k] = v;
-    }
+    if (!/^\d+_\d{4}-\d{2}-\d{2}$/.test(k) || typeof v !== "string") continue;
+    const value = REMOVED_OPTIONS[v] ?? v;
+    if ((ATT_OPTIONS as readonly string[]).includes(value)) attendance[k] = value;
   }
   return {
     v: 2,

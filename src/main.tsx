@@ -25,8 +25,13 @@ import "@fontsource/noto-serif-devanagari/latin-400.css";
 import "@fontsource/noto-serif-devanagari/latin-600.css";
 import "@fontsource/noto-serif-devanagari/latin-700.css";
 import "./styles/app.css";
+import "@fontsource/cormorant-garamond/latin-600.css";
+import "./styles/jewel.css";
 import "./styles/documents.css";
 import App from "./App";
+
+// Netlify may float its badge over the bottom edge of free sites; reserve room for it.
+if (location.hostname.endsWith(".netlify.app")) document.documentElement.classList.add("on-netlify");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
