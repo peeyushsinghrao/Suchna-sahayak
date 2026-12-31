@@ -84,19 +84,27 @@ export function DateField({ id, label, required, optional, hint, error, classNam
   const [text, setText] = useState(() => isoToText(value));
   const [bad, setBad] = useState(false);
   const native = useRef<HTMLInputElement>(null);
-  useEffect(() => { setText(isoToText(value)); setBad(false); }, [value]);
+  /** True when this field itself cleared the value, so the typed text must stay. */
+  const cleared = useRef(false);
+  /** Bumped after each typed date so the box re-reads the value, which the page may have limited (31-day period). */
+  const [sync, setSync] = useState(0);
+  useEffect(() => {
+    if (cleared.current && value === "") { cleared.current = false; return; }
+    cleared.current = false;
+    setText(isoToText(value));
+    setBad(false);
+  }, [value, sync]);
 
-  const commit = (t: string) => {
-    const iso = textToIso(t);
-    if (iso) { setBad(false); if (iso !== value) onChange(iso); }
-    else if (t === "") { setBad(false); if (value) onChange(""); }
-    else setBad(t.length === 10);
-  };
+  const invalid = text !== "" && textToIso(text) === null;
   const onType = (raw: string) => {
     const d = raw.replace(/\D/g, "").slice(0, 8);
     const t = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
     setText(t);
-    if (t.length === 10 || t === "") commit(t);
+    const iso = textToIso(t);
+    setBad(t.length === 10 && !iso);
+    // The value always matches what is in the box: an old date never stays behind a new, unfinished one.
+    if (iso) { if (iso !== value) onChange(iso); setSync((n) => n + 1); }
+    else if (value) { cleared.current = t !== ""; onChange(""); }
   };
   const pick = () => {
     const el = native.current;
@@ -109,7 +117,8 @@ export function DateField({ id, label, required, optional, hint, error, classNam
       <div className="date-field">
         <input id={id} className="input" inputMode="numeric" placeholder="DD/MM/YYYY" autoComplete="off" value={text}
           aria-invalid={msg ? true : undefined} aria-required={required || undefined} aria-describedby={hint || msg ? `${id}-msg` : undefined}
-          onChange={(e) => onType(e.target.value)} onBlur={() => commit(text)} />
+          data-bad-date={invalid ? (typeof label === "string" ? label : "तिथि") : undefined}
+          onChange={(e) => onType(e.target.value)} onBlur={() => setBad(invalid)} />
         <button type="button" className="date-field__pick" onClick={pick} aria-label={`${typeof label === "string" ? label : "तिथि"}: कैलेंडर खोलें`}>
           <CalendarDays aria-hidden />
         </button>

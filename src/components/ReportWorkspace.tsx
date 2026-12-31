@@ -98,19 +98,30 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
     if (p.saveFailed) notify("ड्राफ्ट सहेजा नहीं जा सका: ब्राउज़र स्टोरेज उपलब्ध नहीं है या भरा हुआ है", "error");
   }, [p.saveFailed, notify]);
 
-  // After the first export attempt, keep the error list live as the user fixes things.
+  const editorRef = useRef<HTMLDivElement>(null);
   const { validate, onValidated } = p;
-  const liveErrors = attempted ? validate() : [];
-  const liveKey = liveErrors.map((e) => e.field + e.message).join("|");
+  /** The module's own rules, plus any date box holding an unfinished or impossible date. */
+  const collectErrors = (): FieldError[] => {
+    const bad = [...(editorRef.current?.querySelectorAll<HTMLInputElement>("input[data-bad-date]") ?? [])]
+      .map((el) => ({ field: el.id, message: `${el.dataset.badDate}: सही तिथि DD/MM/YYYY में लिखें` }));
+    return [...bad, ...validate().filter((e) => !bad.some((x) => x.field === e.field))];
+  };
+
+  // After the first export attempt, keep the error list live as the user fixes things.
+  const shownKey = useRef("");
   useEffect(() => {
     if (!attempted) return;
-    setErrors(liveErrors);
-    onValidated?.(liveErrors);
-    // liveKey captures the content of liveErrors.
-  }, [liveKey, attempted]);
+    const next = collectErrors();
+    const key = next.map((e) => e.field + e.message).join("|");
+    if (key === shownKey.current) return;
+    shownKey.current = key;
+    setErrors(next);
+    onValidated?.(next);
+  });
 
   const check = (): boolean => {
-    const errs = validate();
+    const errs = collectErrors();
+    shownKey.current = errs.map((e) => e.field + e.message).join("|");
     setAttempted(true);
     setErrors(errs);
     onValidated?.(errs);
@@ -165,6 +176,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   }, [p.orientation]);
 
   const print = async () => {
+    if (editorRef.current?.querySelector("input[data-bad-date]")) { check(); return; }
     await document.fonts.ready;
     window.print();
   };
@@ -289,7 +301,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       </div>
 
       <div className={`workspace ${split ? "workspace--split" : ""}`} data-view={view}>
-        <div className="workspace__editor" onKeyDown={onEditorEnter}>{p.editor}</div>
+        <div className="workspace__editor" ref={editorRef} onKeyDown={onEditorEnter}>{p.editor}</div>
         <div className="workspace__preview">
           <DocViewer orientation={p.orientation} pages={doc.renderPages()} pageCount={doc.pageCount}
             label={`दस्तावेज़ प्रीव्यू, A4 ${p.orientation === "portrait" ? "पोर्ट्रेट" : "लैंडस्केप"}`} />

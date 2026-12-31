@@ -45,6 +45,15 @@ export function YogaPage() {
     requestAnimationFrame(() => document.getElementById(`yog-r${s.rows.length}-naam`)?.focus());
   };
 
+  /** Hours cannot be typed past what is payable, so the box always shows what is calculated. */
+  const limitHours = (raw: string, max: number, what: string) => {
+    const value = sanitizeDecimal(raw);
+    if ((parseFloat(value) || 0) <= max) return value;
+    notify(`${what}: अधिकतम ${max} घंटे`);
+    return String(max);
+  };
+  const capped = (v: number | string, max: number) => ((parseFloat(String(v)) || 0) > max ? String(max) : String(v));
+
   const removeRow = (i: number) => {
     const removed = s.rows[i];
     rowKeysList.remove(i);
@@ -112,16 +121,16 @@ export function YogaPage() {
                       </select>
                     </td>
                     <td style={{ width: 96 }}>
-                      <input className="input input--center num" inputMode="decimal" value={String(r.janHours)} aria-label={`प्रशिक्षक ${i + 1}: जन सामान्य योग घंटे`}
-                        onChange={(e) => setRow(i, { janHours: sanitizeDecimal(e.target.value) })} />
+                      <input className="input input--center num" inputMode="decimal" value={capped(r.janHours, c.days)} aria-label={`प्रशिक्षक ${i + 1}: जन सामान्य योग घंटे`}
+                        onChange={(e) => setRow(i, { janHours: limitHours(e.target.value, c.days, "इस माह") })} />
                       <span className="field__hint">अधिकतम {c.days}</span>
                     </td>
                     <td style={{ width: 84 }}>
                       {female ? (
                         <input className="input input--center" value="N/A" disabled aria-label="IEC घंटे — महिला प्रशिक्षक हेतु लागू नहीं" />
                       ) : (
-                        <input className="input input--center num" inputMode="decimal" value={String(r.iecHours)} aria-label={`प्रशिक्षक ${i + 1}: IEC कार्यक्रम घंटे`}
-                          onChange={(e) => setRow(i, { iecHours: sanitizeDecimal(e.target.value) })} />
+                        <input className="input input--center num" inputMode="decimal" value={capped(r.iecHours, YOGA_MAX_IEC_HOURS_MALE)} aria-label={`प्रशिक्षक ${i + 1}: IEC कार्यक्रम घंटे`}
+                          onChange={(e) => setRow(i, { iecHours: limitHours(e.target.value, YOGA_MAX_IEC_HOURS_MALE, "IEC") })} />
                       )}
                       {!female && <span className="field__hint">अधिकतम {YOGA_MAX_IEC_HOURS_MALE}</span>}
                     </td>
