@@ -14,6 +14,7 @@ import { ProgressRing } from "./ProgressRing";
 import { ExportProgress, type ExportState } from "./ExportProgress";
 import { ease } from "./Motion";
 import { useFeedback } from "@/feedback/useFeedback";
+import { trackReport } from "@/analytics/ga";
 import { petalBurst } from "@/celebrate";
 
 export interface Step {
@@ -148,6 +149,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
       });
       addHistory({ type: p.module, ...p.historyEntry() });
       p.onExported?.();
+      trackReport("pdf_download", p.module);
       setExporting(null);
       // The celebration: petals from the button, the stamp lands on the preview.
       setView("preview");
@@ -178,6 +180,7 @@ export function ReportWorkspace(p: ReportWorkspaceProps) {
   const print = async () => {
     if (editorRef.current?.querySelector("input[data-bad-date]")) { check(); return; }
     await document.fonts.ready;
+    trackReport("report_print", p.module);
     window.print();
   };
 

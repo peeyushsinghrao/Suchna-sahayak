@@ -76,7 +76,7 @@ export function HomePage() {
           <p className="hero__tagline" lang="en"><span>Beyond paperwork.</span> <span>Towards smarter work.</span></p>
           <div className="notice hero__notice">
             <ShieldCheck aria-hidden />
-            <span>डेटा केवल इसी डिवाइस पर रहता है, कहीं भेजा नहीं जाता। एक बार खुलने के बाद ऐप इंटरनेट के बिना भी चलता है।</span>
+            <span>आपका भरा हुआ डेटा केवल इसी डिवाइस पर रहता है, कहीं भेजा नहीं जाता। एक बार खुलने के बाद ऐप इंटरनेट के बिना भी चलता है।</span>
           </div>
           <DraftCards drafts={draftList} />
         </div>

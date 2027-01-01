@@ -8,6 +8,8 @@ import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { MotionProvider } from "@/components/Motion";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { FeedbackProvider, useFeedback } from "@/feedback/useFeedback";
+import { ConsentBar } from "@/analytics/ConsentBar";
+import { analyticsConfigured, trackPage } from "@/analytics/ga";
 import { HomePage } from "@/modules/home/HomePage";
 // Report pages load as separate chunks (all are precached for offline use).
 const PlpPage = lazy(() => import("@/modules/plp/PlpPage").then((m) => ({ default: m.PlpPage })));
@@ -51,6 +53,7 @@ function Shell() {
   useEffect(() => {
     document.title = route === "home" ? "सूचना सहायक · Soochna Sahayak" : `${TITLES[route]} · सूचना सहायक`;
     window.scrollTo(0, 0);
+    trackPage(route);
     // Move focus to the new page heading so screen-reader users hear the change.
     if (document.activeElement !== document.body) document.getElementById("page-title")?.focus({ preventScroll: true });
   }, [route]);
@@ -124,8 +127,12 @@ function Shell() {
           <span className="credit__post">Assistant Accounts Officer-II</span>
         </p>
         <p className="app-footer__note">दस्तावेज़ जमा करने से पहले सभी आँकड़े और गणना स्वयं जाँच लें।</p>
+        {analyticsConfigured && (
+          <button type="button" className="link-btn" onClick={() => dispatchEvent(new Event("ss:analytics"))}>आँकड़ों की अनुमति बदलें</button>
+        )}
       </footer>
       <ShortcutsDialog />
+      <ConsentBar />
       <AnimatePresence>
         {farDown && (
           <m.button key="top" type="button" className="to-top" aria-label="ऊपर जाएँ"

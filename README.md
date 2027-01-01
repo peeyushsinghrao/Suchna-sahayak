@@ -23,13 +23,16 @@ Always review a generated document before submitting it.
 
 ## Privacy
 
-- Everything runs in your browser. There is no server, account or analytics.
+- Everything runs in your browser. There is no server or account.
+- Google Analytics is optional and off by default (see `VITE_GA_MEASUREMENT_ID`). When enabled it
+  starts only after the user agrees, and sends page names and PDF/print counts, never form data.
 - Drafts and the list of recent reports are stored in the browser's `localStorage`
   on your device only. Clearing site data deletes them.
 - The PLP report can contain bank account numbers, IFSC codes and mobile numbers.
   Anyone with access to the same browser profile can see saved drafts — use a
   personal device or clear the data after use on shared computers.
-- Fonts and libraries are bundled with the app; it makes no requests to other sites.
+- Fonts and libraries are bundled with the app. The only possible third-party requests are to
+  Google Analytics, under the conditions above.
 
 ## Features
 
@@ -78,6 +81,7 @@ None are required. These are read by `vite.config.ts` when present:
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `5173` | Dev/preview server port |
+| `VITE_GA_MEASUREMENT_ID` | — | Google Analytics 4 Measurement ID (`G-…`); public, not a secret |
 | `BASE_PATH` | `/` | Public path when hosted under a sub-path |
 
 ### Deploying

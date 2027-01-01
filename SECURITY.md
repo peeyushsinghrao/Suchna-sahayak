@@ -4,7 +4,8 @@
 
 Soochna Sahayak is a static, client-side web app.
 
-- No server, accounts, analytics or third-party requests. Fonts and libraries are
+- No server or accounts. Optional Google Analytics (off unless a Measurement ID is
+  configured, and only after consent) sends page names and PDF/print counts. Fonts and libraries are
   bundled.
 - Data entered (including bank account numbers, IFSC codes and mobile numbers in the
   PLP report) is stored unencrypted in the browser's `localStorage` on the user's

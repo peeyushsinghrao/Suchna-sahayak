@@ -210,3 +210,11 @@ body { background: radial-gradient(1200px 620px at 82% -8%, #f9ecd6 0%, transpar
   .on-netlify body:has(.page-head .toolbar) .toast-region, .on-netlify body:has(.page-head .toolbar) .to-top { bottom: 132px; }
   .on-netlify body:has(.page-head .toolbar) .app-footer { padding-bottom: 150px; }
 }
+
+/* ---------- Analytics consent ---------- */
+.consent { position: fixed; z-index: 55; left: 16px; right: 16px; bottom: 16px; max-width: 620px; margin: 0 auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: flex-end; padding: 16px 20px; border-radius: 18px; background: var(--ivory); border: 1px solid var(--brass-2); box-shadow: var(--lift-3); }
+.consent p { flex: 1 1 320px; font-size: 0.95rem; color: var(--ink-2); }
+.consent__actions { display: flex; gap: 14px; }
+@media (max-width: 720px) { body:has(.page-head .toolbar) .consent { bottom: calc(96px + env(safe-area-inset-bottom)); } .on-netlify body:has(.page-head .toolbar) .consent { bottom: 140px; } }
+@media print { .consent { display: none !important; } }
+.link-btn { background: none; border: 0; padding: 4px; color: var(--indigo); text-decoration: underline; cursor: pointer; font-size: 0.8125rem; }
